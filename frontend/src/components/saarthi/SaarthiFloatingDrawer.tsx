@@ -14,6 +14,10 @@ import {
   MicOff,
   Volume2,
   VolumeX,
+  History,
+  Plus,
+  Clock,
+  MessageSquare,
 } from 'lucide-react';
 import api from '../../services/api';
 import { SaarthiMessage } from '../../types';
@@ -22,14 +26,21 @@ export const SaarthiFloatingDrawer: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [inputMessage, setInputMessage] = useState('');
-  const [messages, setMessages] = useState<SaarthiMessage[]>([
-    {
-      sender: 'saarthi',
-      content:
-        'Namaste! I am Saarthi AI, your grounded scholarship advisor. I provide guidance verified directly against official government circulars and gazette notifications. How can I help your academic journey today?',
-      citations: []
-    }
-  ]);
+  const [sessionId, setSessionId] = useState<string>(() => {
+    return localStorage.getItem('saarthi_session_id') || `session_${Date.now()}`;
+  });
+  const [showHistory, setShowHistory] = useState(false);
+  const [historyList, setHistoryList] = useState<any[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+
+  const welcomeMessage: SaarthiMessage = {
+    sender: 'saarthi',
+    content:
+      'Namaste! I am Saarthi AI, your grounded scholarship advisor. I provide guidance verified directly against official government circulars and gazette notifications. How can I help your academic journey today?',
+    citations: []
+  };
+
+  const [messages, setMessages] = useState<SaarthiMessage[]>([welcomeMessage]);
   const [isLoading, setIsLoading] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
@@ -123,6 +134,51 @@ export const SaarthiFloatingDrawer: React.FC = () => {
     }
   }, [messages, isOpen]);
 
+  const fetchHistory = async () => {
+    setLoadingHistory(true);
+    try {
+      const res: any = await api.get('/api/v1/saarthi/conversations');
+      if (res && res.data) {
+        setHistoryList(res.data);
+      }
+    } catch {
+      // Ignored if user not logged in
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
+  const loadSession = async (sessId: string) => {
+    setLoadingHistory(true);
+    try {
+      const res: any = await api.get(`/api/v1/saarthi/conversations/${sessId}/messages`);
+      if (res && res.data && res.data.length > 0) {
+        setMessages(
+          res.data.map((m: any) => ({
+            sender: m.role === 'user' ? 'user' : 'saarthi',
+            content: m.content,
+            citations: m.citations || [],
+          }))
+        );
+        setSessionId(sessId);
+        localStorage.setItem('saarthi_session_id', sessId);
+        setShowHistory(false);
+      }
+    } catch {
+      // Fallback
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
+  const startNewChat = () => {
+    const newId = `session_${Date.now()}`;
+    setSessionId(newId);
+    localStorage.setItem('saarthi_session_id', newId);
+    setMessages([welcomeMessage]);
+    setShowHistory(false);
+  };
+
   const handleSendMessage = async (textToSend?: string) => {
     const text = textToSend || inputMessage;
     if (!text || text.trim() === '' || isLoading) return;
@@ -137,7 +193,7 @@ export const SaarthiFloatingDrawer: React.FC = () => {
         success: boolean;
         reply: string;
         citations: Array<{ scheme_code: string; source_url: string; clause: string }>;
-      }>('/api/v1/saarthi/chat', { message: text });
+      }>('/api/v1/saarthi/chat', { message: text, session_id: sessionId });
 
       if (response && response.reply) {
         setMessages((prev) => [
@@ -218,6 +274,25 @@ export const SaarthiFloatingDrawer: React.FC = () => {
 
             <div className="flex items-center space-x-1">
               <button
+                onClick={startNewChat}
+                className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+                title="New Conversation"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => {
+                  if (!showHistory) fetchHistory();
+                  setShowHistory(!showHistory);
+                }}
+                className={`p-1.5 rounded-lg transition-colors ${
+                  showHistory ? 'bg-white/20 text-white' : 'text-white/80 hover:text-white hover:bg-white/10'
+                }`}
+                title="Conversation History"
+              >
+                <History className="w-4 h-4" />
+              </button>
+              <button
                 onClick={() => setIsExpanded(!isExpanded)}
                 className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
                 title={isExpanded ? 'Collapse' : 'Expand'}
@@ -233,6 +308,49 @@ export const SaarthiFloatingDrawer: React.FC = () => {
               </button>
             </div>
           </div>
+
+          {/* Chat History Drawer Overlay */}
+          {showHistory && (
+            <div className="p-4 bg-white border-b border-slate-200 animate-in slide-in-from-top-2 max-h-56 overflow-y-auto">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-bold text-navy flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-aurora-purple" />
+                  <span>Recent Conversations</span>
+                </span>
+                <button
+                  onClick={startNewChat}
+                  className="text-[11px] font-bold text-aurora-purple hover:underline"
+                >
+                  + Start New Chat
+                </button>
+              </div>
+
+              {loadingHistory ? (
+                <div className="py-4 text-center text-xs text-slate-400">Loading history...</div>
+              ) : historyList.length === 0 ? (
+                <div className="py-4 text-center text-xs text-slate-400">No previous conversations saved yet.</div>
+              ) : (
+                <div className="space-y-1.5">
+                  {historyList.map((item, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => loadSession(item.session_id)}
+                      className={`w-full text-left p-2 rounded-xl text-xs font-semibold flex items-center justify-between transition ${
+                        sessionId === item.session_id
+                          ? 'bg-aurora-purple/15 text-aurora-purple border border-aurora-purple/30'
+                          : 'hover:bg-slate-100 text-navy'
+                      }`}
+                    >
+                      <span className="truncate max-w-[200px]">{item.title || 'Scholarship Consultation'}</span>
+                      <span className="text-[10px] text-slate-400 font-normal">
+                        {item.created_at ? new Date(item.created_at).toLocaleDateString() : ''}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Messages Container */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#F4F8FF]/50">

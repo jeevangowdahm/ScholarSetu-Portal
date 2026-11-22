@@ -8,7 +8,8 @@ from backend.app.api.v1.endpoints import (
     applications,
     vault,
     saarthi,
-    misc
+    misc,
+    colleges
 )
 
 api_router = APIRouter(prefix="/api/v1")
@@ -23,3 +24,4 @@ api_router.include_router(applications.router)
 api_router.include_router(vault.router)
 api_router.include_router(saarthi.router)
 api_router.include_router(misc.router)
+api_router.include_router(colleges.router)

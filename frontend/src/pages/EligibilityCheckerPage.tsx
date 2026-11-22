@@ -130,7 +130,7 @@ export const EligibilityCheckerPage: React.FC = () => {
           
           {/* Left Column: Criteria Input Form (4 cols) */}
           <div className="lg:col-span-4">
-            <div className="bg-white/80 backdrop-blur-md rounded-3xl p-6 shadow-glass border border-white/70 sticky top-24">
+            <div className="bg-white rounded-3xl p-6 shadow-lg border border-slate-200 sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto">
               <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
                 <div className="flex items-center gap-2">
                   <Sliders className="w-4 h-4 text-aurora-purple" />
@@ -323,7 +323,7 @@ export const EligibilityCheckerPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full mt-4 py-3 bg-aurora-purple hover:bg-aurora-purple/90 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2"
+                  className="w-full mt-4 py-3.5 bg-[#263B73] hover:bg-[#172746] text-white font-bold text-xs rounded-xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {loading ? (
                     <>

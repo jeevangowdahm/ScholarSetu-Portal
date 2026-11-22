@@ -93,10 +93,17 @@ export const api = {
     });
 
     if (!response.ok) {
-      throw new Error('Download failed');
+      let errMsg = 'Download failed';
+      try {
+        const errData = await response.json();
+        errMsg = errData.detail || errData.message || errMsg;
+      } catch {}
+      throw new Error(errMsg);
     }
 
-    return response.blob();
+    const contentType = response.headers.get('content-type') || 'application/octet-stream';
+    const arrayBuffer = await response.arrayBuffer();
+    return new Blob([arrayBuffer], { type: contentType });
   },
 };
 

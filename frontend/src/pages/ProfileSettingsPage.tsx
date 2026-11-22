@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   User,
   GraduationCap,
@@ -18,13 +19,19 @@ import {
   Check,
   X,
   Smartphone,
+  Download,
+  Trash2,
+  Share2,
+  Phone,
+  FileText,
 } from 'lucide-react';
 import api from '../services/api';
 import { StudentProfile } from '../types';
 import { useAuth } from '../context/AuthContext';
 
 export const ProfileSettingsPage: React.FC = () => {
-  const { user, refreshUser } = useAuth();
+  const navigate = useNavigate();
+  const { user, refreshUser, logout } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -63,6 +70,23 @@ export const ProfileSettingsPage: React.FC = () => {
   // Preferences
   const [emailAlerts, setEmailAlerts] = useState(true);
   const [deadlineReminders, setDeadlineReminders] = useState(true);
+
+  // Phone OTP Verification
+  const [phoneInput, setPhoneInput] = useState((user as any)?.phone || '');
+  const [phoneVerified, setPhoneVerified] = useState(!!(user as any)?.phone_verified);
+  const [otpSent, setOtpSent] = useState(false);
+  const [phoneOtp, setPhoneOtp] = useState('');
+  const [phoneLoading, setPhoneLoading] = useState(false);
+  const [phoneMsg, setPhoneMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Data Export & Share
+  const [exportLoading, setExportLoading] = useState(false);
+
+  // Account Deletion
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -178,6 +202,114 @@ export const ProfileSettingsPage: React.FC = () => {
       setMfaError(err.message || 'Failed to disable MFA. Please check your password.');
     } finally {
       setMfaActionLoading(false);
+    }
+  };
+
+  const handleSendPhoneOtp = async () => {
+    if (!phoneInput || phoneInput.trim().length < 10) {
+      setPhoneMsg({ type: 'error', text: 'Please enter a valid 10-digit mobile number' });
+      return;
+    }
+    setPhoneLoading(true);
+    setPhoneMsg(null);
+    try {
+      const res: any = await api.post('/api/v1/auth/phone/send-otp', { phone: phoneInput.trim() });
+      setOtpSent(true);
+      setPhoneMsg({ type: 'success', text: res.message || 'Verification OTP sent to your phone.' });
+    } catch (err: any) {
+      setPhoneMsg({ type: 'error', text: err.message || 'Failed to dispatch phone OTP' });
+    } finally {
+      setPhoneLoading(false);
+    }
+  };
+
+  const handleVerifyPhoneOtp = async () => {
+    if (!phoneOtp || phoneOtp.trim().length !== 6) {
+      setPhoneMsg({ type: 'error', text: 'Enter the 6-digit OTP code received' });
+      return;
+    }
+    setPhoneLoading(true);
+    setPhoneMsg(null);
+    try {
+      const res: any = await api.post('/api/v1/auth/phone/verify-otp', {
+        phone: phoneInput.trim(),
+        otp: phoneOtp.trim(),
+      });
+      setPhoneVerified(true);
+      setOtpSent(false);
+      setPhoneOtp('');
+      setPhoneMsg({ type: 'success', text: res.message || 'Phone number verified successfully!' });
+      if (refreshUser) await refreshUser();
+    } catch (err: any) {
+      setPhoneMsg({ type: 'error', text: err.message || 'Invalid or expired OTP code' });
+    } finally {
+      setPhoneLoading(false);
+    }
+  };
+
+  const handleExportData = async () => {
+    setExportLoading(true);
+    try {
+      const data = await api.get<any>('/api/v1/student/export');
+      const jsonStr = JSON.stringify(data, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `scholarsetu_export_${user?.full_name?.replace(/\s+/g, '_') || 'student'}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => window.URL.revokeObjectURL(url), 5000);
+      setSuccessMsg('Your personal data archive was exported successfully.');
+      setTimeout(() => setSuccessMsg(null), 4000);
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Failed to export profile data');
+    } finally {
+      setExportLoading(false);
+    }
+  };
+
+  const handleShareEmail = () => {
+    const subject = encodeURIComponent(`ScholarSetu Academic Profile Snapshot - ${user?.full_name || 'Student'}`);
+    const body = encodeURIComponent(
+      `Hello,\n\nHere is my verified academic profile snapshot from ScholarSetu AI:\n\n` +
+      `Name: ${user?.full_name}\n` +
+      `Email: ${user?.email}\n` +
+      `Education Level: ${educationLevel}\n` +
+      `Current Course: ${currentCourse || 'N/A'}\n` +
+      `Institution: ${institution || 'N/A'}\n` +
+      `State: ${state}\n` +
+      `Category: ${casteCategory}\n\n` +
+      `Generated by ScholarSetu AI — India's Premier Scholarship Platform.`
+    );
+    window.open(`mailto:?subject=${subject}&body=${body}`, '_blank');
+  };
+
+  const handleDeleteAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (deleteConfirmation !== 'DELETE MY ACCOUNT') {
+      setDeleteError('You must type "DELETE MY ACCOUNT" exactly to confirm.');
+      return;
+    }
+    if (!deletePassword) {
+      setDeleteError('Please enter your account password.');
+      return;
+    }
+    setDeleteLoading(true);
+    setDeleteError(null);
+    try {
+      await api.post('/api/v1/auth/delete-account', {
+        confirmation: deleteConfirmation,
+        password: deletePassword,
+      });
+      alert('Your account and all associated data have been permanently deleted.');
+      logout();
+      navigate('/');
+    } catch (err: any) {
+      setDeleteError(err.message || 'Failed to delete account. Please verify your password.');
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
@@ -576,6 +708,192 @@ export const ProfileSettingsPage: React.FC = () => {
                 </button>
               </div>
             )}
+          </div>
+
+          {/* Section 6: Mobile Phone & SMS/OTP Verification */}
+          <div className="bg-white/80 backdrop-blur-md rounded-3xl p-6 sm:p-8 shadow-glass border border-white/70">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Phone className="w-5 h-5 text-indigo-600" />
+                <h2 className="text-base font-bold text-navy">Mobile Number &amp; OTP Verification</h2>
+              </div>
+              <span
+                className={`px-3 py-1 rounded-full text-xs font-bold ${
+                  phoneVerified
+                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                    : 'bg-amber-100 text-amber-800 border border-amber-300'
+                }`}
+              >
+                {phoneVerified ? 'Phone Verified' : 'Unverified'}
+              </span>
+            </div>
+
+            <p className="text-xs text-slate-600 mb-5 leading-relaxed">
+              Verify your mobile number to receive critical DBT release notices, scheme deadline warnings, and document verification updates.
+            </p>
+
+            {phoneMsg && (
+              <div
+                className={`mb-4 p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
+                  phoneMsg.type === 'success'
+                    ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+                    : 'bg-rose-50 border border-rose-200 text-rose-700'
+                }`}
+              >
+                {phoneMsg.type === 'success' ? (
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                )}
+                <span>{phoneMsg.text}</span>
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <div className="flex-1 relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                    +91
+                  </span>
+                  <input
+                    type="tel"
+                    maxLength={10}
+                    value={phoneInput}
+                    onChange={(e) => setPhoneInput(e.target.value.replace(/\D/g, ''))}
+                    placeholder="9876543210"
+                    disabled={phoneVerified}
+                    className="w-full pl-12 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-navy focus:outline-none focus:ring-2 focus:ring-aurora-purple/40 disabled:opacity-60"
+                  />
+                </div>
+                {!phoneVerified && (
+                  <button
+                    type="button"
+                    onClick={handleSendPhoneOtp}
+                    disabled={phoneLoading || !phoneInput}
+                    className="px-5 py-2.5 bg-[#263B73] hover:bg-[#1a2b54] text-white text-xs font-bold rounded-xl transition shadow-xs disabled:opacity-50 flex items-center justify-center gap-1.5"
+                  >
+                    <Smartphone className="w-4 h-4" />
+                    <span>{phoneLoading ? 'Sending...' : otpSent ? 'Resend OTP' : 'Send OTP'}</span>
+                  </button>
+                )}
+              </div>
+
+              {otpSent && !phoneVerified && (
+                <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3 animate-in fade-in">
+                  <label className="block text-xs font-bold text-navy">
+                    Enter the 6-Digit OTP sent to +91 {phoneInput}:
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="text"
+                      maxLength={6}
+                      value={phoneOtp}
+                      onChange={(e) => setPhoneOtp(e.target.value.replace(/\D/g, ''))}
+                      placeholder="123456"
+                      className="w-36 px-3 py-2 bg-white border border-slate-300 rounded-xl text-center text-sm font-mono font-bold tracking-widest text-navy focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleVerifyPhoneOtp}
+                      disabled={phoneLoading || phoneOtp.length !== 6}
+                      className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition shadow-xs disabled:opacity-50"
+                    >
+                      {phoneLoading ? 'Verifying...' : 'Verify Phone'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Section 7: Data Privacy & Export (GDPR & DPDP Act Compliance) */}
+          <div className="bg-white/80 backdrop-blur-md rounded-3xl p-6 sm:p-8 shadow-glass border border-white/70">
+            <div className="flex items-center gap-2 mb-4">
+              <Download className="w-5 h-5 text-[#263B73]" />
+              <h2 className="text-base font-bold text-navy">Personal Data Export &amp; Privacy</h2>
+            </div>
+            <p className="text-xs text-slate-600 mb-5 leading-relaxed">
+              In accordance with data protection regulations, you can download a complete structured export of your academic records, shortlisted schemes, and verification timestamps, or share a snapshot directly.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleExportData}
+                disabled={exportLoading}
+                className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-[#172746] text-xs font-bold rounded-xl border border-slate-200 transition flex items-center gap-2 shadow-xs disabled:opacity-50"
+              >
+                <Download className="w-4 h-4 text-[#263B73]" />
+                <span>{exportLoading ? 'Generating Export...' : 'Download My Data (JSON)'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleShareEmail}
+                className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-[#172746] text-xs font-bold rounded-xl border border-slate-200 transition flex items-center gap-2 shadow-xs"
+              >
+                <Share2 className="w-4 h-4 text-aurora-purple" />
+                <span>Share Snapshot via Email</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Section 8: Danger Zone - Permanent Account Deletion */}
+          <div className="bg-rose-50/50 rounded-3xl p-6 sm:p-8 border border-rose-200/90 shadow-xs">
+            <div className="flex items-center gap-2 mb-2 text-rose-800">
+              <Trash2 className="w-5 h-5 text-rose-600" />
+              <h2 className="text-base font-bold">Danger Zone: Permanent Account Deletion</h2>
+            </div>
+            <p className="text-xs text-rose-700 mb-4 leading-relaxed">
+              Permanently delete your ScholarSetu AI account, academic profile, application tracking history, and completely purge all encrypted documents stored in your private Document Vault. <strong>This action cannot be undone.</strong>
+            </p>
+
+            {deleteError && (
+              <div className="mb-4 p-3 rounded-xl bg-rose-100 border border-rose-300 text-rose-800 text-xs font-semibold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{deleteError}</span>
+              </div>
+            )}
+
+            <div className="space-y-3 max-w-lg bg-white p-5 rounded-2xl border border-rose-200">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  Type <span className="font-mono text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">DELETE MY ACCOUNT</span> to confirm:
+                </label>
+                <input
+                  type="text"
+                  value={deleteConfirmation}
+                  onChange={(e) => setDeleteConfirmation(e.target.value)}
+                  placeholder="DELETE MY ACCOUNT"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-navy focus:outline-none focus:ring-2 focus:ring-rose-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  Your Account Password:
+                </label>
+                <input
+                  type="password"
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-navy focus:outline-none focus:ring-2 focus:ring-rose-500"
+                />
+              </div>
+
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={handleDeleteAccount}
+                  disabled={deleteLoading || deleteConfirmation !== 'DELETE MY ACCOUNT' || !deletePassword}
+                  className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-xs transition disabled:opacity-50 flex items-center gap-2"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>{deleteLoading ? 'Purging Account & Data...' : 'Permanently Delete My Account'}</span>
+                </button>
+              </div>
+            </div>
           </div>
 
           {/* Submit Button */}

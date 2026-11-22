@@ -21,6 +21,7 @@ import { OnboardingPage } from './pages/OnboardingPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { PrivateScholarshipsPage } from './pages/PrivateScholarshipsPage';
 import { StudyAbroadPage } from './pages/StudyAbroadPage';
+import { CollegesDiscoveryPage } from './pages/CollegesDiscoveryPage';
 
 // Auth Pages
 import { LoginPage } from './pages/auth/LoginPage';
@@ -48,6 +49,22 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
     return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   }
 
+  return <>{children}</>;
+};
+
+// Public-only Auth Route Guard (redirects already-logged-in users to /dashboard)
+const PublicAuthRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, isLoading } = useAuth();
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="w-8 h-8 border-3 border-[#8798F7]/30 border-t-[#263B73] rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+  if (user) {
+    return <Navigate to="/dashboard" replace />;
+  }
   return <>{children}</>;
 };
 
@@ -88,18 +105,20 @@ export const App: React.FC = () => {
             <Route path="/scholarships/private" element={<PrivateScholarshipsPage />} />
             <Route path="/study-abroad" element={<StudyAbroadPage />} />
             <Route path="/fellowships" element={<StudyAbroadPage />} />
+            <Route path="/colleges" element={<CollegesDiscoveryPage />} />
+            <Route path="/institutions" element={<CollegesDiscoveryPage />} />
             <Route path="/scholarships/:id" element={<ScholarshipDetailPage />} />
             <Route path="/eligibility" element={<EligibilityCheckerPage />} />
             <Route path="/compare" element={<ScholarshipComparatorPage />} />
             <Route path="/support" element={<SupportPage />} />
 
             {/* Auth Routes (Both root and /auth/ prefixes supported) */}
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/auth/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/auth/register" element={<RegisterPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/login" element={<PublicAuthRoute><LoginPage /></PublicAuthRoute>} />
+            <Route path="/auth/login" element={<PublicAuthRoute><LoginPage /></PublicAuthRoute>} />
+            <Route path="/register" element={<PublicAuthRoute><RegisterPage /></PublicAuthRoute>} />
+            <Route path="/auth/register" element={<PublicAuthRoute><RegisterPage /></PublicAuthRoute>} />
+            <Route path="/forgot-password" element={<PublicAuthRoute><ForgotPasswordPage /></PublicAuthRoute>} />
+            <Route path="/auth/forgot-password" element={<PublicAuthRoute><ForgotPasswordPage /></PublicAuthRoute>} />
             <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/auth/verify-email" element={<VerifyEmailPage />} />
 

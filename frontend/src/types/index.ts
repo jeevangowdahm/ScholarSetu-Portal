@@ -43,6 +43,7 @@ export interface Scholarship {
   code: string;
   name: string;
   category: string;
+  provider_type?: string;
   ministry?: string;
   level: string;
   state: string;

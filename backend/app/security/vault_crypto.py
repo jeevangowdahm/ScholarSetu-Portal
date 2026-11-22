@@ -12,7 +12,7 @@ MASTER_KEY = bytes.fromhex(settings.VAULT_ENCRYPTION_KEY)
 ALLOWED_SIGNATURES = {
     b"%PDF": "application/pdf",
     b"\x89PNG\r\n\x1a\n": "image/png",
-    b"\xff\xd8\xff": "image/jpeg",
+    b"\xff\xd8": "image/jpeg",
 }
 
 def calculate_sha256(data: bytes) -> str:
@@ -30,8 +30,25 @@ def validate_file_safety(data: bytes, original_filename: str) -> Tuple[bool, str
             detected_mime = mime
             break
 
+    # Check WEBP signature: RIFF....WEBP
+    if not detected_mime and len(data) >= 12:
+        if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+            detected_mime = "image/webp"
+
+    # Also detect from filename extension if magic matches general format
+    lower_name = (original_filename or "").lower()
     if not detected_mime:
-        return False, "Unsupported file format. Only PDF, PNG, and JPEG documents are permitted.", "application/octet-stream"
+        if lower_name.endswith(".pdf") and b"%PDF" in data[:1024]:
+            detected_mime = "application/pdf"
+        elif lower_name.endswith(".png") and data.startswith(b"\x89PNG"):
+            detected_mime = "image/png"
+        elif (lower_name.endswith(".jpg") or lower_name.endswith(".jpeg")) and data.startswith(b"\xff\xd8"):
+            detected_mime = "image/jpeg"
+        elif lower_name.endswith(".webp") and b"WEBP" in data[:16]:
+            detected_mime = "image/webp"
+
+    if not detected_mime:
+        return False, "Unsupported file format. Only PDF, PNG, JPG/JPEG, and WEBP documents are permitted.", "application/octet-stream"
 
     return True, "Valid", detected_mime
 

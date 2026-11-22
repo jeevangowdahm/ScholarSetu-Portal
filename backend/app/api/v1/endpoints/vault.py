@@ -129,10 +129,11 @@ def update_document(
         "data": doc
     }
 
+from fastapi.responses import Response
+
 @router.get("/download/{doc_id}")
 @router.get("/documents/{doc_id}/download")
-@router.get("/documents/{doc_id}/preview")
-def download_or_preview_document(
+def download_document(
     doc_id: int,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
@@ -143,7 +144,7 @@ def download_or_preview_document(
     ).first()
 
     if not doc:
-        raise HTTPException(status_code=404, detail="Document not found or unauthorized")
+        raise HTTPException(status_code=404, detail="Document not found or unauthorized access")
 
     if not os.path.exists(doc.storage_path):
         raise HTTPException(status_code=404, detail="Underlying encrypted file is unavailable")
@@ -156,10 +157,56 @@ def download_or_preview_document(
     except Exception:
         raise HTTPException(status_code=500, detail="Cryptographic decryption error")
 
-    return StreamingResponse(
-        io.BytesIO(decrypted_bytes),
-        media_type=doc.mime_type,
-        headers={"Content-Disposition": f'inline; filename="{doc.original_filename}"'}
+    # Sanitize filename for header
+    safe_filename = re.sub(r'[^\w\.-]', '_', doc.original_filename or f"document_{doc.id}")
+
+    return Response(
+        content=decrypted_bytes,
+        media_type=doc.mime_type or "application/octet-stream",
+        headers={
+            "Content-Disposition": f'attachment; filename="{safe_filename}"',
+            "Content-Length": str(len(decrypted_bytes)),
+            "Access-Control-Expose-Headers": "Content-Disposition, Content-Length",
+            "Cache-Control": "no-store, no-cache, must-revalidate"
+        }
+    )
+
+@router.get("/documents/{doc_id}/preview")
+def preview_document(
+    doc_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    doc = db.query(VaultDocument).filter(
+        VaultDocument.id == doc_id,
+        VaultDocument.user_id == user.id
+    ).first()
+
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found or unauthorized access")
+
+    if not os.path.exists(doc.storage_path):
+        raise HTTPException(status_code=404, detail="Underlying encrypted file is unavailable")
+
+    with open(doc.storage_path, "rb") as f:
+        stored_payload = f.read()
+
+    try:
+        decrypted_bytes = decrypt_document(stored_payload, doc.key_envelope_id)
+    except Exception:
+        raise HTTPException(status_code=500, detail="Cryptographic decryption error")
+
+    safe_filename = re.sub(r'[^\w\.-]', '_', doc.original_filename or f"preview_{doc.id}")
+
+    return Response(
+        content=decrypted_bytes,
+        media_type=doc.mime_type or "application/octet-stream",
+        headers={
+            "Content-Disposition": f'inline; filename="{safe_filename}"',
+            "Content-Length": str(len(decrypted_bytes)),
+            "Access-Control-Expose-Headers": "Content-Disposition, Content-Length",
+            "Cache-Control": "no-store, no-cache, must-revalidate"
+        }
     )
 
 @router.delete("/documents/{doc_id}")

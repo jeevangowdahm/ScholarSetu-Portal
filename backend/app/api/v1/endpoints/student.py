@@ -97,3 +97,75 @@ def get_dashboard(user: User = Depends(get_current_user), db: Session = Depends(
         "upcoming_deadlines": upcoming_deadlines,
         "recent_applications": recent_applications
     }
+
+@router.get("/export")
+def export_user_data(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Exports all personal records for the authenticated user as structured data."""
+    saved = db.query(SavedScholarship).filter(SavedScholarship.user_id == user.id).all()
+    apps = db.query(ScholarshipApplication).filter(ScholarshipApplication.user_id == user.id).all()
+    docs = db.query(VaultDocument).filter(VaultDocument.user_id == user.id).all()
+
+    return {
+        "success": True,
+        "export_metadata": {
+            "platform": "ScholarSetu AI",
+            "export_format": "JSON",
+            "version": "2.1",
+            "exported_at": str(user.updated_at)
+        },
+        "user_account": {
+            "id": user.id,
+            "email": user.email,
+            "full_name": user.full_name,
+            "phone": user.phone,
+            "phone_verified": user.phone_verified,
+            "mfa_enabled": user.mfa_enabled,
+            "created_at": str(user.created_at)
+        },
+        "academic_profile": {
+            "dob": user.profile.dob if user.profile else None,
+            "gender": user.profile.gender if user.profile else None,
+            "state": user.profile.state if user.profile else None,
+            "district": user.profile.district if user.profile else None,
+            "education_level": user.profile.education_level if user.profile else None,
+            "current_course": user.profile.current_course if user.profile else None,
+            "institution": user.profile.institution if user.profile else None,
+            "academic_score": user.profile.academic_score if user.profile else None,
+            "family_income": user.profile.family_income if user.profile else None,
+            "caste_category": user.profile.caste_category if user.profile else None,
+            "parent_govt_service": user.profile.parent_govt_service if user.profile else None,
+            "study_abroad_target_country": user.profile.study_abroad_target_country if user.profile else None,
+            "ielts_score": user.profile.ielts_score if user.profile else None
+        },
+        "saved_scholarships": [
+            {
+                "scheme_id": s.scheme_id,
+                "scheme_name": s.scholarship.name if s.scholarship else None,
+                "notes": s.notes,
+                "saved_at": str(s.created_at)
+            } for s in saved
+        ],
+        "applications": [
+            {
+                "scheme_id": a.scheme_id,
+                "scheme_name": a.scholarship.name if a.scholarship else None,
+                "status": a.status,
+                "reference_no": a.reference_no,
+                "notes": a.notes,
+                "created_at": str(a.created_at),
+                "updated_at": str(a.updated_at)
+            } for a in apps
+        ],
+        "document_catalog": [
+            {
+                "id": d.id,
+                "category": d.category,
+                "doc_name": d.doc_name,
+                "original_filename": d.original_filename,
+                "file_size_bytes": d.file_size_bytes,
+                "sha256_hash": d.sha256_hash,
+                "encryption_cipher": d.encryption_cipher,
+                "uploaded_at": str(d.uploaded_at)
+            } for d in docs
+        ]
+    }

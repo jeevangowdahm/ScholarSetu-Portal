@@ -21,6 +21,15 @@ class User(Base):
     mfa_enabled = Column(Boolean, default=False, nullable=False)
     mfa_secret = Column(String(255), nullable=True)
     recovery_codes_json = Column(Text, default="[]", nullable=False)
+
+    # Phone & Email Verification & Profile Media
+    phone = Column(String(50), nullable=True)
+    phone_verified = Column(Boolean, default=False, nullable=False)
+    phone_otp_hash = Column(String(255), nullable=True)
+    phone_otp_expiry = Column(DateTime, nullable=True)
+    phone_otp_attempts = Column(Integer, default=0, nullable=False)
+    email_verification_token = Column(String(255), nullable=True)
+    avatar_url = Column(String(500), nullable=True)
     
     created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow, nullable=False)

@@ -20,8 +20,10 @@ import {
   Building2,
   GraduationCap,
   ShieldCheck,
+  Award,
 } from 'lucide-react';
 import api from '../../services/api';
+import { ScholarSetuLogo } from '../common/ScholarSetuLogo';
 
 const LANGUAGES = [
   { code: 'en', label: 'English', native: 'English' },
@@ -101,22 +103,9 @@ export const Navbar: React.FC = () => {
     <header className="sticky top-0 z-50 w-full bg-white border-b border-slate-200 shadow-xs transition-all" ref={dropdownRef}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
         
-        {/* Brand Logo */}
-        <Link to="/" className="flex items-center space-x-3 group">
-          <div className="w-11 h-11 rounded-xl bg-gradient-to-tr from-[#263B73] via-[#8798F7] to-[#65CFC3] flex items-center justify-center text-white shadow-md shadow-[#8798F7]/25 group-hover:scale-105 transition-transform">
-            <Sparkles className="w-6 h-6 text-white" />
-          </div>
-          <div className="flex flex-col">
-            <span className="font-display font-bold text-2xl tracking-tight text-[#172746]">
-              Scholar<span className="text-[#8798F7]">Setu</span>
-              <span className="ml-1 text-xs px-2 py-0.5 rounded-full bg-[#65CFC3]/20 text-[#145A53] font-semibold border border-[#65CFC3]/40">
-                AI
-              </span>
-            </span>
-            <span className="text-[10px] tracking-wider text-[#485c96] font-medium -mt-1 uppercase">
-              Arctic Aurora Intelligence
-            </span>
-          </div>
+        {/* Brand Logo with Official Animated Arctic Aurora Emblem */}
+        <Link to="/" className="flex items-center group">
+          <ScholarSetuLogo size="md" />
         </Link>
 
         {/* Desktop Navigation Links */}
@@ -130,7 +119,7 @@ export const Navbar: React.FC = () => {
                 setLangDropdownOpen(false);
               }}
               className={`px-3 py-2 rounded-xl text-sm font-semibold transition-all flex items-center space-x-1.5 ${
-                isActive('/scholarships') || isActive('/study-abroad') || isActive('/fellowships')
+                isActive('/scholarships') || isActive('/study-abroad') || isActive('/fellowships') || isActive('/colleges')
                   ? 'bg-[#263B73] text-white shadow-sm'
                   : 'text-[#263B73] hover:bg-slate-100'
               }`}
@@ -190,6 +179,18 @@ export const Navbar: React.FC = () => {
                   <div>
                     <span className="block text-xs font-bold">Research & Fellowships</span>
                     <span className="block text-[10px] text-slate-500">PhD & Postdoctoral Grants</span>
+                  </div>
+                </Link>
+
+                <Link
+                  to="/colleges"
+                  onClick={() => setDiscoverDropdownOpen(false)}
+                  className="flex items-center space-x-3 p-2.5 rounded-xl hover:bg-slate-50 text-navy transition border-t border-slate-100 mt-1 pt-2"
+                >
+                  <Award className="w-5 h-5 text-indigo-600" />
+                  <div>
+                    <span className="block text-xs font-bold">Colleges &amp; NIRF Rankings</span>
+                    <span className="block text-[10px] text-slate-500">Top Universities &amp; Accepted Grants</span>
                   </div>
                 </Link>
               </div>
@@ -495,6 +496,13 @@ export const Navbar: React.FC = () => {
             className="block px-3 py-2 rounded-xl text-sm font-bold text-navy hover:bg-slate-50"
           >
             Study Abroad & Global Grants
+          </Link>
+          <Link
+            to="/colleges"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block px-3 py-2 rounded-xl text-sm font-bold text-navy hover:bg-slate-50"
+          >
+            Top Colleges &amp; NIRF Rankings
           </Link>
           <Link
             to="/eligibility"

@@ -72,9 +72,67 @@ def get_conversations(current_user: User = Depends(get_current_optional_user), d
     
     convs = db.query(SaarthiConversation).filter(
         SaarthiConversation.user_id == current_user.id
-    ).order_by(SaarthiConversation.updated_at.desc()).all()
+    ).order_by(SaarthiConversation.created_at.desc()).all()
+
+    results = []
+    for c in convs:
+        results.append({
+            "id": c.id,
+            "session_id": c.session_id,
+            "title": c.title,
+            "created_at": str(c.created_at),
+            "message_count": len(c.messages)
+        })
 
     return {
         "success": True,
-        "conversations": convs
+        "conversations": results
     }
+
+@router.get("/conversations/{session_id}/messages")
+def get_conversation_messages(
+    session_id: str,
+    current_user: User = Depends(get_current_optional_user),
+    db: Session = Depends(get_db)
+):
+    conv = db.query(SaarthiConversation).filter(SaarthiConversation.session_id == session_id).first()
+    if not conv:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    
+    if current_user and conv.user_id and conv.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Unauthorized")
+
+    import json
+    messages = []
+    for m in conv.messages:
+        messages.append({
+            "id": m.id,
+            "sender": m.sender,
+            "content": m.content,
+            "citations": json.loads(m.citations_json) if m.citations_json else [],
+            "created_at": str(m.created_at)
+        })
+    return {
+        "success": True,
+        "session_id": conv.session_id,
+        "title": conv.title,
+        "messages": messages
+    }
+
+@router.delete("/conversations/{session_id}")
+def delete_conversation(
+    session_id: str,
+    current_user: User = Depends(get_current_optional_user),
+    db: Session = Depends(get_db)
+):
+    if not current_user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    conv = db.query(SaarthiConversation).filter(
+        SaarthiConversation.session_id == session_id,
+        SaarthiConversation.user_id == current_user.id
+    ).first()
+    if not conv:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    db.delete(conv)
+    db.commit()
+    return {"success": True, "message": "Conversation deleted"}

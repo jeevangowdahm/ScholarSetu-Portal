@@ -131,13 +131,16 @@ export const DocumentVaultPage: React.FC = () => {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = doc.original_filename;
+      a.download = doc.original_filename || `document_${doc.id}`;
       document.body.appendChild(a);
       a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
-    } catch (err) {
-      alert('Decryption failed or unauthorized access.');
+      setTimeout(() => {
+        a.remove();
+        window.URL.revokeObjectURL(url);
+      }, 5000);
+    } catch (err: any) {
+      console.error('Download error:', err);
+      alert(err?.message || 'Decryption failed or unauthorized access.');
     }
   };
 

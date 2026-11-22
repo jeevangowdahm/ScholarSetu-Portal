@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, ShieldCheck, ExternalLink, Heart, Info } from 'lucide-react';
+import { Sparkles, ShieldCheck, ExternalLink, Heart, Info, Award } from 'lucide-react';
+import { ScholarSetuLogo } from '../common/ScholarSetuLogo';
 
 export const Footer: React.FC = () => {
   return (
@@ -9,13 +10,8 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-[#A9C8FF]/30">
           {/* Brand Info */}
           <div className="md:col-span-1 space-y-4">
-            <Link to="/" className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#263B73] via-[#8798F7] to-[#65CFC3] flex items-center justify-center text-white shadow-md">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <span className="font-display font-bold text-2xl text-[#172746]">
-                Scholar<span className="text-[#8798F7]">Setu</span>
-              </span>
+            <Link to="/" className="flex items-center">
+              <ScholarSetuLogo size="md" />
             </Link>
             <p className="text-sm text-[#485c96] leading-relaxed">
               India's premier scholarship intelligence platform, providing verified scheme discovery, deterministic eligibility evaluation, and grounded guidance.
@@ -48,6 +44,11 @@ export const Footer: React.FC = () => {
               <li>
                 <Link to="/vault" className="hover:text-[#263B73] transition-colors">
                   Encrypted Document Vault
+                </Link>
+              </li>
+              <li>
+                <Link to="/colleges" className="hover:text-[#263B73] transition-colors">
+                  Colleges &amp; NIRF Rankings
                 </Link>
               </li>
               <li>

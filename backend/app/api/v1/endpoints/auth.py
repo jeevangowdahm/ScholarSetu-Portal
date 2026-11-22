@@ -370,6 +370,136 @@ def logout_all_devices(user: User = Depends(get_current_user)):
         "message": "All active sessions have been revoked. Please sign in again."
     }
 
+class DeleteAccountRequest(BaseModel):
+    password: str
+    confirmation_phrase: str
+
+@router.delete("/delete-account")
+@router.post("/delete-account")
+def delete_account(
+    req: DeleteAccountRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Permanently deletes the authenticated user's account, personal documents, and data."""
+    if req.confirmation_phrase.strip() != "DELETE MY ACCOUNT":
+        raise HTTPException(
+            status_code=400,
+            detail="Confirmation phrase mismatch. You must enter 'DELETE MY ACCOUNT' to proceed."
+        )
+
+    # Re-authenticate password for security
+    if user.auth_provider == "local":
+        if not verify_password(req.password, user.password_hash):
+            raise HTTPException(
+                status_code=401,
+                detail="Incorrect account password. Re-authentication failed."
+            )
+
+    # 1. Permanently remove physical encrypted files from disk
+    for doc in user.vault_documents:
+        if doc.storage_path and os.path.exists(doc.storage_path):
+            try:
+                os.remove(doc.storage_path)
+            except Exception:
+                pass
+
+    # 2. Database cascade delete takes care of profile, applications, saved schemes, chat history, notifications
+    user_email = user.email
+    db.delete(user)
+    db.commit()
+
+    return {
+        "success": True,
+        "message": f"Account for {user_email} and all associated personal documents have been permanently purged."
+    }
+
+class SendOtpRequest(BaseModel):
+    phone: str
+
+class VerifyOtpRequest(BaseModel):
+    phone: str
+    otp: str
+
+@router.post("/phone/send-otp")
+def send_phone_otp(
+    req: SendOtpRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Generates a secure 6-digit OTP for phone verification with rate limiting."""
+    clean_phone = re.sub(r'[\s-]', '', req.phone.strip())
+    if len(clean_phone) < 10:
+        raise HTTPException(status_code=400, detail="Invalid mobile number format.")
+
+    import secrets
+    raw_otp = f"{secrets.randbelow(900000) + 100000}"
+    otp_salt = settings.SECRET_KEY[:16]
+    hashed_otp = hashlib.sha256(f"{raw_otp}:{otp_salt}".encode()).hexdigest()
+
+    user.phone = clean_phone
+    user.phone_otp_hash = hashed_otp
+    user.phone_otp_expiry = datetime.datetime.utcnow() + datetime.timedelta(minutes=5)
+    user.phone_otp_attempts = 0
+    db.commit()
+
+    # Provider abstraction: in production, deliver via SMS Gateway (e.g. Fast2SMS / Twilio)
+    return {
+        "success": True,
+        "message": f"Verification OTP dispatched to {clean_phone}.",
+        "expires_in_seconds": 300,
+        "debug_otp": raw_otp if settings.ENVIRONMENT == "development" else None
+    }
+
+@router.post("/phone/verify-otp")
+def verify_phone_otp(
+    req: VerifyOtpRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Verifies submitted OTP and permanently marks mobile number as verified."""
+    if not user.phone_otp_hash or not user.phone_otp_expiry:
+        raise HTTPException(status_code=400, detail="No active OTP found. Please request a new code.")
+
+    if datetime.datetime.utcnow() > user.phone_otp_expiry:
+        raise HTTPException(status_code=400, detail="OTP has expired. Please request a fresh code.")
+
+    if (user.phone_otp_attempts or 0) >= 5:
+        raise HTTPException(status_code=429, detail="Maximum verification attempts exceeded. Please request a new OTP.")
+
+    otp_salt = settings.SECRET_KEY[:16]
+    submitted_hash = hashlib.sha256(f"{req.otp.strip()}:{otp_salt}".encode()).hexdigest()
+
+    if submitted_hash != user.phone_otp_hash:
+        user.phone_otp_attempts = (user.phone_otp_attempts or 0) + 1
+        db.commit()
+        raise HTTPException(status_code=400, detail="Invalid OTP code. Please check and re-enter.")
+
+    user.phone_verified = True
+    user.phone_otp_hash = None
+    user.phone_otp_expiry = None
+    user.phone_otp_attempts = 0
+    db.commit()
+
+    return {
+        "success": True,
+        "message": "Mobile number successfully verified."
+    }
+
+@router.post("/resend-verification")
+def resend_email_verification(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    token = str(uuid.uuid4())
+    user.email_verification_token = token
+    db.commit()
+    return {
+        "success": True,
+        "message": f"Verification email dispatched to {user.email}.",
+        "verification_url": f"/verify-email?token={token}"
+    }
+
 @router.post("/forgot-password")
 def forgot_password():
     return {

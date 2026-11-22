@@ -84,4 +84,19 @@
     border-color: rgba(135, 152, 247, 0.5);
     color: #172746;
   }
+
+  /* Enforce WCAG AA/AAA High Contrast across all buttons */
+  .bg-aurora-purple {
+    background-color: #263B73 !important;
+    color: #ffffff !important;
+  }
+  .bg-aurora-purple:hover {
+    background-color: #172746 !important;
+  }
+  .text-aurora-purple {
+    color: #263B73 !important;
+  }
+  .border-aurora-purple {
+    border-color: #263B73 !important;
+  }
 }
