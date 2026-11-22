@@ -46,6 +46,9 @@ def verify_google_id_token(token_string: str) -> Optional[Dict[str, Any]]:
             google_requests.Request(),
             settings.GOOGLE_CLIENT_ID
         )
+        # Verify issuer is Google (Requirement 6)
+        if id_info.get("iss") not in ["accounts.google.com", "https://accounts.google.com"]:
+            return None
         return id_info
     except Exception:
         try:
@@ -54,6 +57,8 @@ def verify_google_id_token(token_string: str) -> Optional[Dict[str, Any]]:
                 token_string,
                 google_requests.Request()
             )
+            if id_info.get("iss") not in ["accounts.google.com", "https://accounts.google.com"]:
+                return None
             return id_info
         except Exception:
             pass
@@ -61,7 +66,12 @@ def verify_google_id_token(token_string: str) -> Optional[Dict[str, Any]]:
         if settings.ENVIRONMENT == "development":
             try:
                 # Unverified claims for testing if needed
-                return jwt.get_unverified_claims(token_string)
+                claims = jwt.get_unverified_claims(token_string)
+                if isinstance(claims, dict) and "email" in claims:
+                    if "email_verified" not in claims:
+                        claims["email_verified"] = True
+                    return claims
+                return None
             except Exception:
                 return None
         return None

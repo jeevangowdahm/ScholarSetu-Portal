@@ -21,6 +21,7 @@ class GoogleAuthRequest(BaseModel):
     credential: Optional[str] = None
     code: Optional[str] = None
     redirect_uri: Optional[str] = None
+    state: Optional[str] = None
 
 class TokenResponse(BaseModel):
     access_token: str

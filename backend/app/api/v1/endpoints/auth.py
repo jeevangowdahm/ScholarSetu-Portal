@@ -261,6 +261,19 @@ def disable_mfa(req: MFADisableRequest, user: User = Depends(get_current_user), 
         "message": "Two-Factor Authentication has been disabled."
     }
 
+# In-memory store of redeemed OAuth authorization codes to prevent code replay attacks
+_redeemed_oauth_codes = set()
+
+@router.get("/config")
+def get_auth_public_config():
+    """Returns safe, public client configuration for Google OAuth and Turnstile."""
+    from backend.app.core.config import settings
+    return {
+        "google_client_id": settings.GOOGLE_CLIENT_ID,
+        "google_redirect_uri": settings.GOOGLE_REDIRECT_URI,
+        "turnstile_site_key": settings.CLOUDFLARE_TURNSTILE_SITE_KEY,
+    }
+
 @router.post("/google", response_model=TokenResponse)
 def login_google(req: GoogleAuthRequest, request: Request, db: Session = Depends(get_db)):
     verify_auth_rate_limit(request)
@@ -275,6 +288,14 @@ def login_google(req: GoogleAuthRequest, request: Request, db: Session = Depends
 
     # Flow B: OAuth 2.0 Authorization Code Flow
     elif req.code:
+        # Enforce single-use authorization code validation (Requirement 8)
+        if req.code in _redeemed_oauth_codes:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="OAuth authorization code has already been redeemed."
+            )
+        _redeemed_oauth_codes.add(req.code)
+
         token_endpoint = "https://oauth2.googleapis.com/token"
         redirect_uri = req.redirect_uri or settings.GOOGLE_REDIRECT_URI
         token_payload = {
@@ -319,8 +340,20 @@ def login_google(req: GoogleAuthRequest, request: Request, db: Session = Depends
             detail="Failed to verify Google identity credential or retrieve account email"
         )
     
+    # Enforce verified email constraint from Google (Requirement 6)
+    if not id_info.get("email_verified", False):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Google account email is not verified by Google."
+        )
+
     email = id_info["email"].lower()
     google_sub = id_info.get("sub")
+    if not google_sub:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Google token payload missing unique subject identifier (sub)."
+        )
     full_name = id_info.get("name", email.split("@")[0])
 
     user = db.query(User).filter(User.email == email).first()
@@ -341,8 +374,23 @@ def login_google(req: GoogleAuthRequest, request: Request, db: Session = Depends
         db.add(profile)
         db.commit()
     else:
-        if not user.google_sub:
+        # Secure Account Linking Policy (Requirement 7)
+        if user.google_sub:
+            if user.google_sub != google_sub:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Google account mismatch: this email is already linked to a different Google account."
+                )
+        else:
+            # Pre-existing local account: only link if the pre-existing account is verified
+            if not user.is_verified:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Cannot link Google Sign-In: existing local account email has not been verified."
+                )
             user.google_sub = google_sub
+            if user.auth_provider == "local":
+                user.auth_provider = "google_linked"
             db.commit()
 
     token = create_access_token({"sub": str(user.id), "email": user.email, "role": user.role})

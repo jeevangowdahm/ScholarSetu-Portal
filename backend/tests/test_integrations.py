@@ -1,5 +1,6 @@
 import os
 import unittest
+from unittest import mock
 from fastapi.testclient import TestClient
 from backend.app.main import app
 from backend.app.core.config import settings
@@ -118,6 +119,97 @@ class TestIntegrationsAndCredentials(unittest.TestCase):
         # 3. Verify code exchange error handling without 500 crash
         res_code = self.client.post("/api/v1/auth/google", json={"code": "fake_auth_code_123"})
         self.assertEqual(res_code.status_code, 400)
+
+    def test_07_google_oauth_mocked_unit_test(self):
+        """[UNIT TEST - MOCKED] Verify internal claims validation, issuer checks, and account linking."""
+        from backend.app.security.auth import verify_google_id_token
+        from backend.app.models.entities import User
+        from backend.app.core.database import SessionLocal
+        import json
+
+        # 1. Test unverified email rejection logic
+        mock_unverified = {"email": "test@scholarsetu.edu", "email_verified": False, "sub": "mock_sub_1"}
+        # If email_verified is False, endpoint must reject
+        with mock.patch("backend.app.api.v1.endpoints.auth.verify_google_id_token", return_value=mock_unverified):
+            res = self.client.post("/api/v1/auth/google", json={"credential": "mock_jwt"})
+            self.assertEqual(res.status_code, 400)
+            self.assertIn("not verified", res.json().get("detail", "").lower())
+
+        # 2. Test invalid issuer rejection logic
+        mock_bad_issuer = {"email": "test@scholarsetu.edu", "email_verified": True, "iss": "https://malicious-idp.com", "sub": "mock_sub_2"}
+        with mock.patch("google.oauth2.id_token.verify_oauth2_token", return_value=mock_bad_issuer):
+            verified = verify_google_id_token("mock_token")
+            self.assertIsNone(verified)
+
+        # 3. Test secure account linking (sub conflict)
+        db = SessionLocal()
+        try:
+            # Check or create user with a known sub
+            existing = db.query(User).filter(User.email == "linking_test@scholarsetu.edu").first()
+            if not existing:
+                existing = User(
+                    email="linking_test@scholarsetu.edu",
+                    full_name="Linking Test",
+                    auth_provider="google",
+                    google_sub="original_sub_12345",
+                    is_verified=True
+                )
+                db.add(existing)
+                db.commit()
+            else:
+                existing.google_sub = "original_sub_12345"
+                db.commit()
+
+            # Attempt login with different sub -> must be rejected with 409 Conflict
+            mock_conflicting_sub = {
+                "email": "linking_test@scholarsetu.edu",
+                "email_verified": True,
+                "iss": "https://accounts.google.com",
+                "sub": "different_hijacker_sub_99999"
+            }
+            with mock.patch("backend.app.api.v1.endpoints.auth.verify_google_id_token", return_value=mock_conflicting_sub):
+                res_conflict = self.client.post("/api/v1/auth/google", json={"credential": "mock_jwt"})
+                self.assertEqual(res_conflict.status_code, 409)
+                self.assertIn("mismatch", res_conflict.json().get("detail", "").lower())
+        finally:
+            db.close()
+
+    def test_08_google_oauth_live_network_test(self):
+        """[INTEGRATION TEST - REAL LIVE] Verify direct network connectivity to Google's live OAuth & Discovery endpoints."""
+        import requests
+
+        # 1. Live Google OpenID Configuration Discovery
+        disc_res = requests.get("https://accounts.google.com/.well-known/openid-configuration", timeout=8)
+        self.assertEqual(disc_res.status_code, 200)
+        disc_data = disc_res.json()
+        self.assertIn("issuer", disc_data)
+        self.assertEqual(disc_data["issuer"], "https://accounts.google.com")
+        self.assertIn("jwks_uri", disc_data)
+
+        # 2. Live Google Public JWKS Certificate Verification
+        certs_res = requests.get(disc_data["jwks_uri"], timeout=8)
+        self.assertEqual(certs_res.status_code, 200)
+        keys = certs_res.json().get("keys", [])
+        self.assertGreater(len(keys), 0)
+        self.assertIn("kid", keys[0])
+        self.assertIn("n", keys[0])
+
+        # 3. Live Google Token Endpoint Communication (Real TLS roundtrip)
+        token_endpoint = disc_data.get("token_endpoint", "https://oauth2.googleapis.com/token")
+        live_token_res = requests.post(
+            token_endpoint,
+            data={
+                "code": "test_unredeemed_live_probe_code",
+                "client_id": settings.GOOGLE_CLIENT_ID,
+                "client_secret": settings.GOOGLE_CLIENT_SECRET,
+                "redirect_uri": settings.GOOGLE_REDIRECT_URI,
+                "grant_type": "authorization_code"
+            },
+            timeout=8
+        )
+        # Google's real server must respond with 400 invalid_grant (proving actual live connection, not mock)
+        self.assertEqual(live_token_res.status_code, 400)
+        self.assertIn("invalid_grant", live_token_res.text)
 
 if __name__ == "__main__":
     unittest.main()

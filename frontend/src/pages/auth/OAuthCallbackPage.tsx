@@ -18,8 +18,16 @@ export const OAuthCallbackPage: React.FC = () => {
     processedRef.current = true;
 
     const code = searchParams.get('code');
+    const stateParam = searchParams.get('state');
     const error = searchParams.get('error');
     const errorDescription = searchParams.get('error_description');
+
+    // Immediately scrub authorization code & state from URL bar/history (Requirement 8)
+    try {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    } catch {
+      // Ignore
+    }
 
     if (error) {
       setStatus('error');
@@ -31,6 +39,17 @@ export const OAuthCallbackPage: React.FC = () => {
       return;
     }
 
+    // CSRF State Validation (Requirement 6)
+    const storedState = sessionStorage.getItem('oauth_state');
+    if (storedState) {
+      sessionStorage.removeItem('oauth_state');
+      if (stateParam && storedState !== stateParam) {
+        setStatus('error');
+        setErrorMessage('Security verification failed: OAuth state parameter mismatch (potential CSRF). Please try signing in again.');
+        return;
+      }
+    }
+
     if (!code) {
       setStatus('error');
       setErrorMessage('No authorization code was returned from Google.');
@@ -40,7 +59,7 @@ export const OAuthCallbackPage: React.FC = () => {
     const exchangeCode = async () => {
       try {
         const redirectUri = `${window.location.origin}/auth/callback`;
-        await loginWithGoogle({ code, redirect_uri: redirectUri });
+        await loginWithGoogle({ code, redirect_uri: redirectUri, state: stateParam || undefined });
         setStatus('success');
         setTimeout(() => {
           navigate('/dashboard');

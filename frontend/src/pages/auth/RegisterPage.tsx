@@ -51,12 +51,22 @@ export const RegisterPage: React.FC = () => {
   };
 
   const handleGoogleSignUpClick = () => {
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+    if (!clientId) {
+      setError('Google Sign-In is not configured. Missing VITE_GOOGLE_CLIENT_ID environment variable.');
+      return;
+    }
+
     setIsLoading(true);
     setError(null);
-    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '76639604094-eavn6t77rdnql44f5dsfflnp72efgl62.apps.googleusercontent.com';
+
+    // Cryptographic state validation for CSRF protection (Requirement 6)
+    const state = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36);
+    sessionStorage.setItem('oauth_state', state);
+
     const redirectUri = `${window.location.origin}/auth/callback`;
     const scope = encodeURIComponent('openid email profile');
-    const googleAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${scope}&access_type=offline&prompt=select_account`;
+    const googleAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${scope}&state=${encodeURIComponent(state)}&access_type=offline&prompt=select_account`;
     window.location.href = googleAuthUrl;
   };
 
