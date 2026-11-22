@@ -4,8 +4,14 @@ import { Sparkles, Eye, EyeOff, Lock, Mail, User, AlertCircle, CheckCircle } fro
 import { useAuth } from '../../context/AuthContext';
 
 export const RegisterPage: React.FC = () => {
-  const { register } = useAuth();
+  const { register, user } = useAuth();
   const navigate = useNavigate();
+
+  React.useEffect(() => {
+    if (user) {
+      navigate('/dashboard');
+    }
+  }, [user, navigate]);
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');

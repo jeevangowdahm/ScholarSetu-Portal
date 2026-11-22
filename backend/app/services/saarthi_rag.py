@@ -27,25 +27,54 @@ def redact_pii(text: str) -> str:
     text = re.sub(r'\b\d{9,18}\b', '[REDACTED_ACCOUNT]', text)
     return text
 
+COMMON_STOPWORDS = {
+    "scholarship", "scholarships", "scheme", "schemes", "eligible", "eligibility",
+    "apply", "what", "tell", "show", "give", "please", "about", "with", "from",
+    "the", "and", "for", "are", "can", "how", "much", "many", "when", "where",
+    "which", "who", "whom", "will", "would", "should", "could", "have", "been",
+    "any", "all", "some", "details", "information", "info", "portal", "website",
+    "application", "deadline", "date", "dates", "amount", "income", "criteria",
+    "online", "student", "students", "name", "guidelines", "circular", "me", "my",
+    "you", "your", "i", "am", "is", "it", "we", "our", "they", "them", "their",
+    "he", "she", "his", "her", "there", "this", "that", "these", "those"
+}
+
 def retrieve_relevant_schemes(db: Session, query: str, limit: int = 5) -> List[Scholarship]:
     """Retrieves verified government, private, and international scholarships matching keywords in query."""
     clean_query = query.lower()
     all_schemes = db.query(Scholarship).filter(Scholarship.verification_status == "verified").all()
     
     scored_schemes = []
-    keywords = [w for w in re.findall(r'\w+', clean_query) if len(w) > 2]
+    raw_tokens = [w for w in re.findall(r'\w+', clean_query) if len(w) >= 3]
+    keywords = [w for w in raw_tokens if w not in COMMON_STOPWORDS]
     
+    # If all tokens were stopwords or query is empty, do not retrieve unrelated schemes
+    if not keywords:
+        return []
+
     for s in all_schemes:
         score = 0
-        searchable_text = f"{s.name} {s.category} {s.ministry} {s.level} {s.state} {s.destination_country} {s.provider_type} {s.description}".lower()
+        name_lower = s.name.lower()
+        code_lower = s.code.lower()
+        category_lower = (s.category or '').lower()
+        country_lower = (s.destination_country or '').lower()
+        searchable_text = f"{name_lower} {code_lower} {category_lower} {s.ministry or ''} {s.level} {s.state} {country_lower} {s.provider_type} {s.description}".lower()
+
         for kw in keywords:
-            if kw in searchable_text:
-                score += 1
-            if kw in s.name.lower():
+            pattern = rf"\b{re.escape(kw)}\b"
+            if re.search(pattern, code_lower):
+                score += 8
+            elif re.search(pattern, name_lower):
+                score += 5
+            elif re.search(pattern, country_lower):
                 score += 4
-            if kw in (s.destination_country or '').lower():
+            elif re.search(pattern, category_lower):
                 score += 3
-        if score > 0:
+            elif re.search(pattern, searchable_text):
+                score += 1
+
+        # Strict relevance threshold: must match significant title or code keywords
+        if score >= 3:
             scored_schemes.append((score, s))
             
     scored_schemes.sort(key=lambda x: x[0], reverse=True)
@@ -89,6 +118,30 @@ def call_gemini_llm(system_prompt: str, user_prompt: str) -> Optional[str]:
     except Exception as e:
         print(f"[Saarthi] Gemini fallback failed: {e}")
         return None
+
+def sanitize_ai_output(reply: str, retrieved_schemes: List[Scholarship]) -> str:
+    """Enforces zero-fabrication safety rules and prevents action pretence."""
+    if not reply:
+        return reply
+
+    # 1. Enforce No Action Fabrication (AI must never pretend it submitted or uploaded)
+    action_patterns = [
+        (r"i have submitted (your|the) application", "You can submit your application on the official portal"),
+        (r"i have uploaded (your|the) document", "You can upload this document in your Document Vault"),
+        (r"i contacted the ministry", "Please verify directly with the issuing department"),
+    ]
+    for pat, repl in action_patterns:
+        reply = re.sub(pat, repl, reply, flags=re.IGNORECASE)
+
+    # 2. Prevent false PASS / definitive eligibility claims when no scheme was matched
+    if not retrieved_schemes:
+        if "you are eligible" in reply.lower() or "congratulations" in reply.lower():
+            return (
+                "I couldn't verify this scholarship from an official government source or gazette circular. "
+                "ScholarSetu AI enforces a strict zero-fabrication policy and does not confirm eligibility without verified primary source documentation."
+            )
+
+    return reply
 
 def ask_saarthi(
     db: Session,
@@ -142,12 +195,18 @@ def ask_saarthi(
     system_instruction = (
         "You are Saarthi AI, the premier scholarship and study-abroad advisor for ScholarSetu AI.\n"
         "Your mission is to provide accurate, empathetic, and strictly grounded guidance for Indian students.\n\n"
-        "STRICT GROUNDING RULES:\n"
-        "1. Only state facts supported by the verified evidence provided below.\n"
-        "2. Covers Indian central/state schemes, private foundations (Tata, Reliance, Birla, HDFC), and study abroad (Chevening, DAAD, Erasmus, Fulbright).\n"
-        "3. Never guess income ceilings, deadlines, or award amounts.\n"
-        "4. Always mention the official portal and guideline clause when discussing a scholarship.\n"
-        "5. Keep answers concise, clear, and structured with bullet points.\n"
+        "STRICT ZERO-FABRICATION & GROUNDING POLICY (Section 19):\n"
+        "1. Evidence-First: Only state facts directly supported by the VERIFIED EVIDENCE provided below.\n"
+        "2. Mandatory Abstention: If the evidence does not contain the answer, you MUST state: "
+        "'I couldn't verify this information from an official government source or gazette circular.' "
+        "Never fill gaps using guesswork, internet rumors, or assumptions.\n"
+        "3. Never Guess: Never invent deadlines, income ceilings, award amounts, or eligibility rules.\n"
+        "4. No Action Pretending: Never claim you have submitted an application, uploaded a document, "
+        "or contacted a ministry/university. Only advise and guide.\n"
+        "5. Claim-Level Citations: Always mention the exact official portal URL and guideline clause locator.\n"
+        "6. Unknown Schemes: If asked about an unverified or unknown scheme name, clearly state that it is not present "
+        "in the verified government or accredited catalog.\n"
+        "7. Keep answers structured, professional, and accessible with bullet points.\n"
         f"{lang_instruction}\n"
         f"VERIFIED EVIDENCE:\n{evidence_text}\n"
     )
@@ -189,6 +248,8 @@ def ask_saarthi(
                 "Try searching by education level (e.g., 'Undergraduate', 'Postgraduate', 'Study Abroad') or provider type."
             )
 
+    # Enforce Zero-Fabrication Sanitization
+    reply = sanitize_ai_output(reply, matched_schemes)
     latency_ms = round((time.time() - start_time) * 1000, 1)
 
     return {

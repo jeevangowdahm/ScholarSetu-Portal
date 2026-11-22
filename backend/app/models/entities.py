@@ -161,18 +161,54 @@ class ScholarshipApplication(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    scheme_id = Column(Integer, ForeignKey("scholarships.id", ondelete="CASCADE"), nullable=False, index=True)
+    scheme_id = Column(Integer, ForeignKey("scholarships.id", ondelete="CASCADE"), nullable=True, index=True)
+    
+    # Custom / Manual scholarship details
+    custom_scholarship_name = Column(String(255), nullable=True)
+    custom_provider = Column(String(255), nullable=True)
+    custom_official_url = Column(String(500), nullable=True)
+    custom_amount = Column(String(100), nullable=True)
+    is_manual = Column(Boolean, default=False, nullable=False)
+    academic_year = Column(String(50), default="AY 2025-26", nullable=False)
+    
     reference_no = Column(String(100), nullable=True)
+    # 12 lifecycle stages:
+    # interested, preparing, ready_to_apply, submitted, under_review, additional_info_required,
+    # interview, approved, rejected, waitlisted, disbursed, withdrawn
     status = Column(String(50), default="interested", nullable=False, index=True)
-    # 12 stages: interested, preparing, ready_to_submit, submitted, under_review, shortlisted, interview, approved, rejected, disbursed, withdrawn, expired
     deadline = Column(String(100), nullable=True)
     submission_date = Column(String(100), nullable=True)
     notes = Column(Text, nullable=True)
+    
+    disbursed_amount = Column(Float, default=0.0, nullable=False)
+    approved_amount = Column(Float, default=0.0, nullable=False)
+    
+    # Structured JSON stores for lifecycle tracking
+    timeline_json = Column(Text, default="[]", nullable=False)
+    checklist_json = Column(Text, default="[]", nullable=False)
+    tasks_json = Column(Text, default="[]", nullable=False)
+    reminders_json = Column(Text, default="[]", nullable=False)
+    
     created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow, nullable=False)
 
     user = relationship("User", back_populates="applications")
     scholarship = relationship("Scholarship", back_populates="applications")
+
+
+class ScholarshipReport(Base):
+    __tablename__ = "scholarship_reports"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    scheme_id = Column(Integer, ForeignKey("scholarships.id", ondelete="CASCADE"), nullable=True, index=True)
+    report_type = Column(String(50), nullable=False) # broken_link, outdated_deadline, conflicting_info, wrong_amount
+    details = Column(Text, nullable=False)
+    status = Column(String(50), default="pending", nullable=False) # pending, reviewed, resolved
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    user = relationship("User")
+    scholarship = relationship("Scholarship")
 
 
 class VaultDocument(Base):

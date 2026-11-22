@@ -106,16 +106,76 @@ export interface VaultDocument {
   uploaded_at: string;
 }
 
+export type ApplicationStage =
+  | 'interested'
+  | 'preparing'
+  | 'ready_to_apply'
+  | 'submitted'
+  | 'under_review'
+  | 'additional_info_required'
+  | 'interview'
+  | 'approved'
+  | 'rejected'
+  | 'waitlisted'
+  | 'disbursed'
+  | 'withdrawn';
+
+export interface ApplicationTimelineEvent {
+  from_status: string | null;
+  to_status: string;
+  timestamp: string;
+  note: string;
+}
+
+export interface ApplicationChecklistItem {
+  id: number;
+  title: string;
+  required: boolean;
+  verified: boolean;
+  linked_vault_id?: number | null;
+  completed: boolean;
+}
+
+export interface ApplicationTaskItem {
+  id: number;
+  title: string;
+  due_date?: string;
+  completed: boolean;
+}
+
+export interface ApplicationReminderItem {
+  id: number;
+  days_before: number;
+  label: string;
+  enabled: boolean;
+}
+
 export interface ScholarshipApplication {
   id: number;
   user_id: number;
-  scheme_id: number;
+  scheme_id?: number | null;
   scheme?: Scholarship;
   reference_no?: string;
-  status: 'interested' | 'preparing' | 'submitted' | 'under_review' | 'approved' | 'rejected' | 'disbursed';
+  status: ApplicationStage;
+  academic_year: string;
+  is_manual: boolean;
+  custom_scholarship_name?: string;
+  custom_provider?: string;
+  custom_official_url?: string;
+  custom_amount?: string;
+  display_name: string;
+  display_provider: string;
+  display_url?: string;
+  display_amount?: string;
   deadline?: string;
   submission_date?: string;
   notes?: string;
+  approved_amount: number;
+  disbursed_amount: number;
+  timeline: ApplicationTimelineEvent[];
+  checklist: ApplicationChecklistItem[];
+  tasks: ApplicationTaskItem[];
+  reminders: ApplicationReminderItem[];
   created_at: string;
   updated_at: string;
 }

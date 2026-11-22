@@ -70,15 +70,41 @@ class ShortlistRequest(BaseModel):
 
 # Application Schemas
 class ApplicationCreateRequest(BaseModel):
-    scheme_id: int
-    notes: Optional[str] = None
+    scheme_id: Optional[int] = None
+    custom_scholarship_name: Optional[str] = None
+    custom_provider: Optional[str] = None
+    custom_official_url: Optional[str] = None
+    custom_amount: Optional[str] = None
+    is_manual: bool = False
+    academic_year: str = "AY 2025-26"
+    status: str = "interested"
+    reference_no: Optional[str] = None
     deadline: Optional[str] = None
+    submission_date: Optional[str] = None
+    notes: Optional[str] = None
 
 class ApplicationUpdateRequest(BaseModel):
     status: Optional[str] = None
     reference_no: Optional[str] = None
     submission_date: Optional[str] = None
+    deadline: Optional[str] = None
     notes: Optional[str] = None
+    academic_year: Optional[str] = None
+    custom_scholarship_name: Optional[str] = None
+    custom_provider: Optional[str] = None
+    custom_official_url: Optional[str] = None
+    custom_amount: Optional[str] = None
+    disbursed_amount: Optional[float] = None
+    approved_amount: Optional[float] = None
+    checklist_json: Optional[str] = None
+    tasks_json: Optional[str] = None
+    reminders_json: Optional[str] = None
+    status_change_note: Optional[str] = None
+
+class ScholarshipReportRequest(BaseModel):
+    scheme_id: Optional[int] = None
+    report_type: str  # broken_link, outdated_deadline, conflicting_info, wrong_amount
+    details: str
 
 # Saarthi Chat Schemas
 class SaarthiChatRequest(BaseModel):
