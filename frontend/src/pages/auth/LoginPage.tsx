@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { Sparkles, Eye, EyeOff, Lock, Mail, ArrowRight, ShieldCheck, AlertCircle, KeyRound, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -8,11 +8,9 @@ export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const googleBtnRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (user) {
-      navigate('/dashboard');
-    }
-  }, [user, navigate]);
+  if (user) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { Sparkles, Eye, EyeOff, Lock, Mail, User, AlertCircle, CheckCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -7,11 +7,9 @@ export const RegisterPage: React.FC = () => {
   const { register, user } = useAuth();
   const navigate = useNavigate();
 
-  React.useEffect(() => {
-    if (user) {
-      navigate('/dashboard');
-    }
-  }, [user, navigate]);
+  if (user) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');

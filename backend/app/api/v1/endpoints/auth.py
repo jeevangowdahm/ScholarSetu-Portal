@@ -4,12 +4,18 @@ from collections import defaultdict
 import datetime
 import time
 import json
+import re
+import hashlib
+import secrets
+import uuid
 from pydantic import BaseModel
 from typing import Optional, List, Dict, Any
 
+from backend.app.core.config import settings
 from backend.app.core.database import get_db
 from backend.app.models.entities import User, StudentProfile
 from backend.app.schemas.models import LoginRequest, RegisterRequest, GoogleAuthRequest, TokenResponse, APIResponse
+from backend.app.services.sms_service import send_sms_otp
 from backend.app.security.auth import (
     verify_password, get_password_hash, create_access_token,
     verify_google_id_token, get_current_user
@@ -517,33 +523,75 @@ class VerifyOtpRequest(BaseModel):
     phone: str
     otp: str
 
+# Track per-user phone OTP dispatch timestamps to enforce a 60-second resend cooldown
+_phone_otp_last_sent = {}
+
 @router.post("/phone/send-otp")
 def send_phone_otp(
     req: SendOtpRequest,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """Generates a secure 6-digit OTP for phone verification with rate limiting."""
-    clean_phone = re.sub(r'[\s-]', '', req.phone.strip())
-    if len(clean_phone) < 10:
-        raise HTTPException(status_code=400, detail="Invalid mobile number format.")
+    """Generates a secure 6-digit OTP for phone verification with rate limiting, cooldown and real SMS delivery."""
+    clean_phone = re.sub(r'[\s\-\(\)\+]', '', req.phone.strip())
+    # Support 10-digit Indian numbers or with 91 country prefix
+    if clean_phone.startswith("91") and len(clean_phone) == 12:
+        clean_phone = clean_phone[2:]
+    
+    if len(clean_phone) != 10 or not clean_phone.isdigit():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid mobile number format. Please provide a valid 10-digit mobile number."
+        )
 
-    import secrets
+    # 1. Enforce Phone Ownership / Uniqueness: Check if another verified user owns this phone
+    conflict_user = db.query(User).filter(
+        User.phone == clean_phone,
+        User.phone_verified == True,
+        User.id != user.id
+    ).first()
+    if conflict_user:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This mobile number is already registered and verified on another student account."
+        )
+
+    # 2. Enforce 60-second Resend Cooldown
+    now = datetime.datetime.utcnow()
+    last_sent = _phone_otp_last_sent.get(user.id)
+    if last_sent and (now - last_sent).total_seconds() < 60:
+        remaining = int(60 - (now - last_sent).total_seconds())
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Please wait {remaining} seconds before requesting a new OTP."
+        )
+
+    # 3. Cryptographically Secure 6-digit OTP generation
     raw_otp = f"{secrets.randbelow(900000) + 100000}"
     otp_salt = settings.SECRET_KEY[:16]
     hashed_otp = hashlib.sha256(f"{raw_otp}:{otp_salt}".encode()).hexdigest()
 
+    # 4. Deliver via configured SMS provider
+    sms_res = send_sms_otp(clean_phone, raw_otp, settings.ENVIRONMENT)
+    if not sms_res.get("success"):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=sms_res.get("error", "SMS delivery failed via configured gateway.")
+        )
+
+    # 5. Persist hashed OTP and timestamp
     user.phone = clean_phone
     user.phone_otp_hash = hashed_otp
-    user.phone_otp_expiry = datetime.datetime.utcnow() + datetime.timedelta(minutes=5)
+    user.phone_otp_expiry = now + datetime.timedelta(minutes=5)
     user.phone_otp_attempts = 0
+    _phone_otp_last_sent[user.id] = now
     db.commit()
 
-    # Provider abstraction: in production, deliver via SMS Gateway (e.g. Fast2SMS / Twilio)
     return {
         "success": True,
-        "message": f"Verification OTP dispatched to {clean_phone}.",
+        "message": f"Verification OTP successfully dispatched to +91 {clean_phone}.",
         "expires_in_seconds": 300,
+        "provider": sms_res.get("provider"),
         "debug_otp": raw_otp if settings.ENVIRONMENT == "development" else None
     }
 
@@ -555,27 +603,44 @@ def verify_phone_otp(
 ):
     """Verifies submitted OTP and permanently marks mobile number as verified."""
     if not user.phone_otp_hash or not user.phone_otp_expiry:
-        raise HTTPException(status_code=400, detail="No active OTP found. Please request a new code.")
+        raise HTTPException(status_code=400, detail="No active OTP found. Please request a new verification code.")
 
-    if datetime.datetime.utcnow() > user.phone_otp_expiry:
-        raise HTTPException(status_code=400, detail="OTP has expired. Please request a fresh code.")
+    now = datetime.datetime.utcnow()
+    if now > user.phone_otp_expiry:
+        user.phone_otp_hash = None
+        user.phone_otp_expiry = None
+        db.commit()
+        raise HTTPException(status_code=400, detail="Verification code has expired. Please request a fresh OTP.")
 
     if (user.phone_otp_attempts or 0) >= 5:
+        user.phone_otp_hash = None
+        user.phone_otp_expiry = None
+        db.commit()
         raise HTTPException(status_code=429, detail="Maximum verification attempts exceeded. Please request a new OTP.")
 
+    otp_code = req.otp.strip()
+    if not otp_code.isdigit() or len(otp_code) != 6:
+        raise HTTPException(status_code=400, detail="Please enter a valid 6-digit numeric OTP.")
+
     otp_salt = settings.SECRET_KEY[:16]
-    submitted_hash = hashlib.sha256(f"{req.otp.strip()}:{otp_salt}".encode()).hexdigest()
+    submitted_hash = hashlib.sha256(f"{otp_code}:{otp_salt}".encode()).hexdigest()
 
     if submitted_hash != user.phone_otp_hash:
         user.phone_otp_attempts = (user.phone_otp_attempts or 0) + 1
         db.commit()
         raise HTTPException(status_code=400, detail="Invalid OTP code. Please check and re-enter.")
 
+    # Mark as verified and securely clear single-use OTP
     user.phone_verified = True
     user.phone_otp_hash = None
     user.phone_otp_expiry = None
     user.phone_otp_attempts = 0
     db.commit()
+
+    return {
+        "success": True,
+        "message": "Mobile number successfully verified."
+    }
 
     return {
         "success": True,

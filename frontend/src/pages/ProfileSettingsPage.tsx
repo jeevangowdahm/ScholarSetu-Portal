@@ -215,7 +215,8 @@ export const ProfileSettingsPage: React.FC = () => {
     try {
       const res: any = await api.post('/api/v1/auth/phone/send-otp', { phone: phoneInput.trim() });
       setOtpSent(true);
-      setPhoneMsg({ type: 'success', text: res.message || 'Verification OTP sent to your phone.' });
+      const hint = res.debug_otp ? ` (Dev Test Code: ${res.debug_otp})` : '';
+      setPhoneMsg({ type: 'success', text: (res.message || 'Verification OTP sent to your phone.') + hint });
     } catch (err: any) {
       setPhoneMsg({ type: 'error', text: err.message || 'Failed to dispatch phone OTP' });
     } finally {
