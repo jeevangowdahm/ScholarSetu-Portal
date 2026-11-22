@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Arctic Aurora Linear Gradients -->
+    <linearGradient id="auroraGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#263B73" />
+      <stop offset="50%" stop-color="#485C96" />
+      <stop offset="100%" stop-color="#8798F7" />
+    </linearGradient>
+    <linearGradient id="bridgeGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#65CFC3" />
+      <stop offset="100%" stop-color="#8798F7" />
+    </linearGradient>
+    <linearGradient id="sparkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="60%" stop-color="#65CFC3" />
+      <stop offset="100%" stop-color="#8798F7" />
+    </linearGradient>
+    <filter id="auroraGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="16" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Background Squircle with subtle gradient border -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="#F4F8FF" stroke="#8798F7" stroke-width="4" stroke-opacity="0.3" />
+  
+  <!-- Subtle Internal Aurora Backlight -->
+  <circle cx="256" cy="230" r="140" fill="#8798F7" opacity="0.12" filter="url(#auroraGlow)" />
+
+  <!-- SETU: The Parabolic Bridge Arch (Connecting Foundation Pillars) -->
+  <g id="setuBridge">
+    <!-- Left Foundation Pillar -->
+    <rect x="110" y="310" width="34" height="74" rx="10" fill="url(#auroraGrad)" />
+    <!-- Right Foundation Pillar -->
+    <rect x="368" y="310" width="34" height="74" rx="10" fill="url(#auroraGrad)" />
+    <!-- Arch Truss Ribs -->
+    <line x1="170" y1="340" x2="170" y2="384" stroke="url(#bridgeGrad)" stroke-width="6" stroke-linecap="round" opacity="0.7" />
+    <line x1="216" y1="324" x2="216" y2="384" stroke="url(#bridgeGrad)" stroke-width="6" stroke-linecap="round" opacity="0.7" />
+    <line x1="256" y1="316" x2="256" y2="384" stroke="url(#bridgeGrad)" stroke-width="6" stroke-linecap="round" opacity="0.7" />
+    <line x1="296" y1="324" x2="296" y2="384" stroke="url(#bridgeGrad)" stroke-width="6" stroke-linecap="round" opacity="0.7" />
+    <line x1="342" y1="340" x2="342" y2="384" stroke="url(#bridgeGrad)" stroke-width="6" stroke-linecap="round" opacity="0.7" />
+    <!-- Primary Parabolic Setu Arch Span -->
+    <path d="M 110 384 C 150 290, 362 290, 402 384" fill="none" stroke="url(#bridgeGrad)" stroke-width="22" stroke-linecap="round" />
+    <!-- Upper Deck Line -->
+    <path d="M 96 384 L 416 384" stroke="url(#auroraGrad)" stroke-width="14" stroke-linecap="round" />
+  </g>
+
+  <!-- ACADEMIC MORTARBOARD: Clean Diamond & Cap Geometry -->
+  <g id="mortarboard">
+    <!-- Skull Cap Base -->
+    <path d="M 180 236 C 180 270, 332 270, 332 236 Z" fill="url(#auroraGrad)" />
+    <!-- Mortarboard Diamond Plane -->
+    <polygon points="256,128 392,188 256,248 120,188" fill="url(#auroraGrad)" filter="url(#auroraGlow)" />
+    <!-- Top Cap Bevel Highlight -->
+    <polygon points="256,134 380,188 256,242 132,188" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-opacity="0.4" />
+    <!-- Tassel Cord & Ornament -->
+    <path d="M 256 188 C 290 200, 370 210, 368 268" fill="none" stroke="#65CFC3" stroke-width="7" stroke-linecap="round" />
+    <circle cx="368" cy="272" r="10" fill="#65CFC3" />
+  </g>
+
+  <!-- AI INTELLIGENCE SPARKLE: 4-Pointed Star of Intelligence -->
+  <g id="aiSpark" transform="translate(256, 116)">
+    <!-- Main Radiant 4-Point Star -->
+    <path d="M 0 -44 Q 0 0 -44 0 Q 0 0 0 44 Q 0 0 44 0 Q 0 0 0 -44 Z" fill="url(#sparkGrad)" />
+    <!-- Center Core Glow -->
+    <circle cx="0" cy="0" r="10" fill="#FFFFFF" />
+  </g>
+</svg>

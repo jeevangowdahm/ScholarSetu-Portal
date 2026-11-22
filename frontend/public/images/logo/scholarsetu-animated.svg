@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <style>
+    @keyframes auroraPulse {
+      0% { transform: scale(1); opacity: 0.8; filter: drop-shadow(0 0 8px rgba(101,207,195,0.4)); }
+      50% { transform: scale(1.08); opacity: 1; filter: drop-shadow(0 0 24px rgba(135,152,247,0.8)); }
+      100% { transform: scale(1); opacity: 0.8; filter: drop-shadow(0 0 8px rgba(101,207,195,0.4)); }
+    }
+    @keyframes sparkSpin {
+      0% { transform: translate(256px, 116px) rotate(0deg); }
+      50% { transform: translate(256px, 116px) rotate(45deg) scale(1.15); }
+      100% { transform: translate(256px, 116px) rotate(90deg); }
+    }
+    .pulsingBridge {
+      animation: auroraPulse 4s ease-in-out infinite;
+      transform-origin: 256px 350px;
+    }
+    .spinningSpark {
+      animation: sparkSpin 6s ease-in-out infinite alternate;
+      transform-origin: 0px 0px;
+    }
+  </style>
+  <defs>
+    <linearGradient id="animAurora" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#263B73" />
+      <stop offset="50%" stop-color="#485C96" />
+      <stop offset="100%" stop-color="#8798F7" />
+    </linearGradient>
+    <linearGradient id="animBridge" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#65CFC3" />
+      <stop offset="100%" stop-color="#8798F7" />
+    </linearGradient>
+  </defs>
+
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="#F4F8FF" stroke="#8798F7" stroke-width="4" stroke-opacity="0.3" />
+
+  <!-- Animated Bridge -->
+  <g class="pulsingBridge">
+    <rect x="110" y="310" width="34" height="74" rx="10" fill="url(#animAurora)" />
+    <rect x="368" y="310" width="34" height="74" rx="10" fill="url(#animAurora)" />
+    <path d="M 110 384 C 150 290, 362 290, 402 384" fill="none" stroke="url(#animBridge)" stroke-width="22" stroke-linecap="round" />
+    <path d="M 96 384 L 416 384" stroke="url(#animAurora)" stroke-width="14" stroke-linecap="round" />
+  </g>
+
+  <!-- Mortarboard Cap -->
+  <g>
+    <path d="M 180 236 C 180 270, 332 270, 332 236 Z" fill="url(#animAurora)" />
+    <polygon points="256,128 392,188 256,248 120,188" fill="url(#animAurora)" />
+    <path d="M 256 188 C 290 200, 370 210, 368 268" fill="none" stroke="#65CFC3" stroke-width="7" stroke-linecap="round" />
+    <circle cx="368" cy="272" r="10" fill="#65CFC3" />
+  </g>
+
+  <!-- Animated AI Spark -->
+  <g class="spinningSpark">
+    <path d="M 0 -40 Q 0 0 -40 0 Q 0 0 0 40 Q 0 0 40 0 Q 0 0 0 -40 Z" fill="#65CFC3" />
+    <circle cx="0" cy="0" r="10" fill="#FFFFFF" />
+  </g>
+</svg>

@@ -279,8 +279,12 @@ export const SaarthiFloatingDrawer: React.FC = () => {
           {/* Header */}
           <div className="p-4 bg-gradient-to-r from-[#263B73] to-[#3a5294] text-white flex items-center justify-between shadow-sm">
             <div className="flex items-center space-x-3">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#8798F7] to-[#65CFC3] flex items-center justify-center text-[#172746]">
-                <Bot className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 rounded-xl overflow-hidden ring-2 ring-[#65CFC3]/60 shadow-md shrink-0">
+                <img
+                  src="/images/generated/saarthi_ai_avatar.jpg"
+                  alt="Saarthi AI Mentor"
+                  className="w-full h-full object-cover"
+                />
               </div>
               <div>
                 <div className="flex items-center space-x-1.5">
@@ -385,13 +389,21 @@ export const SaarthiFloatingDrawer: React.FC = () => {
                 }`}
               >
                 <div
-                  className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
+                  className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold overflow-hidden shadow-xs ${
                     msg.sender === 'user'
                       ? 'bg-[#263B73] text-white'
-                      : 'bg-gradient-to-tr from-[#8798F7] to-[#65CFC3] text-white'
+                      : 'ring-1 ring-[#8798F7]/50'
                   }`}
                 >
-                  {msg.sender === 'user' ? <UserIcon className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+                  {msg.sender === 'user' ? (
+                    <UserIcon className="w-4 h-4" />
+                  ) : (
+                    <img
+                      src="/images/generated/saarthi_ai_avatar.jpg"
+                      alt="Saarthi AI"
+                      className="w-full h-full object-cover"
+                    />
+                  )}
                 </div>
 
                 <div

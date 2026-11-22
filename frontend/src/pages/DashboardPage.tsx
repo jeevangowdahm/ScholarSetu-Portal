@@ -63,53 +63,80 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
       {/* Welcome Banner */}
-      <div className="rounded-3xl glass-panel p-6 sm:p-8 border border-white/80 shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
-        <div className="space-y-2 relative z-10">
-          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-[#65CFC3]/20 text-[#145A53] text-xs font-bold border border-[#65CFC3]/30">
+      <div className="rounded-3xl bg-gradient-to-r from-[#172746] via-[#263B73] to-[#3a5294] text-white p-6 sm:p-8 shadow-xl flex flex-col lg:flex-row items-center justify-between gap-6 relative overflow-hidden">
+        <div className="space-y-3 relative z-10 flex-1">
+          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-[#65CFC3]/20 text-[#65CFC3] text-xs font-bold border border-[#65CFC3]/30 backdrop-blur-md">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Student Intelligence Center</span>
           </div>
-          <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#172746]">
+          <h1 className="font-display font-extrabold text-2xl sm:text-3xl lg:text-4xl text-white tracking-tight">
             Welcome back, {user?.full_name || 'Scholar'}!
           </h1>
-          <p className="text-xs sm:text-sm text-[#485c96] max-w-xl">
-            Your profile is being actively matched against 32 verified government gazettes and ministry portals.
+          <p className="text-xs sm:text-sm text-slate-200 max-w-xl leading-relaxed">
+            Your profile is being actively evaluated across 41+ verified Central DBT, State, and CSR scholarships with zero hallucination.
           </p>
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <Link
+              to="/scholarships"
+              className="px-4 py-2 bg-[#65CFC3] text-[#145A53] hover:bg-[#8bf4e8] font-bold text-xs rounded-xl shadow-md transition inline-flex items-center gap-1.5"
+            >
+              <span>Explore Schemes</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+            <Link
+              to="/applications"
+              className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs rounded-xl border border-white/20 transition"
+            >
+              Track Applications
+            </Link>
+          </div>
         </div>
 
-        {/* Profile Completion Dial */}
-        <div className="flex items-center space-x-4 bg-white/70 p-4 rounded-2xl border border-[#A9C8FF]/40 shadow-sm shrink-0">
-          <div className="relative w-14 h-14 flex items-center justify-center">
-            <svg className="w-14 h-14 transform -rotate-90">
-              <circle
-                cx="28"
-                cy="28"
-                r="24"
-                stroke="#DCEAFF"
-                strokeWidth="5"
-                fill="transparent"
-              />
-              <circle
-                cx="28"
-                cy="28"
-                r="24"
-                stroke="#8798F7"
-                strokeWidth="5"
-                strokeDasharray="150"
-                strokeDashoffset={150 - (150 * (metrics.profile_completion_pct || 75)) / 100}
-                strokeLinecap="round"
-                fill="transparent"
-              />
-            </svg>
-            <span className="absolute text-xs font-extrabold text-[#172746]">
-              {metrics.profile_completion_pct}%
-            </span>
+        {/* 3D Dashboard Visual & Profile Maturity Dial */}
+        <div className="flex items-center gap-4 relative z-10 shrink-0">
+          <div className="hidden sm:block w-36 h-28 rounded-2xl overflow-hidden ring-2 ring-white/30 shadow-2xl relative group">
+            <img
+              src="/images/generated/scholarship_analytics_dashboard.jpg"
+              alt="Analytics Dashboard Preview"
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
+            <span className="absolute bottom-1.5 left-2 text-[10px] font-bold text-white tracking-wider uppercase">Live Metrics</span>
           </div>
-          <div>
-            <span className="text-xs font-bold text-[#172746] block">Profile Maturity</span>
-            <Link to="/profile" className="text-xs text-[#8798F7] hover:underline font-semibold">
-              Complete details →
-            </Link>
+
+          <div className="flex items-center space-x-3 bg-white/10 backdrop-blur-md p-3.5 rounded-2xl border border-white/20 shadow-lg text-white">
+            <div className="relative w-12 h-12 flex items-center justify-center">
+              <svg className="w-12 h-12 transform -rotate-90">
+                <circle
+                  cx="24"
+                  cy="24"
+                  r="20"
+                  stroke="rgba(255,255,255,0.2)"
+                  strokeWidth="4"
+                  fill="transparent"
+                />
+                <circle
+                  cx="24"
+                  cy="24"
+                  r="20"
+                  stroke="#65CFC3"
+                  strokeWidth="4"
+                  strokeDasharray="125"
+                  strokeDashoffset={125 - (125 * (metrics.profile_completion_pct || 75)) / 100}
+                  strokeLinecap="round"
+                  fill="transparent"
+                />
+              </svg>
+              <span className="absolute text-[11px] font-extrabold text-white">
+                {metrics.profile_completion_pct}%
+              </span>
+            </div>
+            <div>
+              <span className="text-xs font-bold text-white block">Profile Maturity</span>
+              <Link to="/profile" className="text-[11px] text-[#65CFC3] hover:underline font-semibold">
+                Complete details →
+              </Link>
+            </div>
           </div>
         </div>
       </div>

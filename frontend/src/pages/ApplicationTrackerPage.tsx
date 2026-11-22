@@ -561,39 +561,44 @@ export const ApplicationTrackerPage: React.FC = () => {
 
   return (
     <div className="min-h-screen pb-20 pt-4 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-      {/* 1. Header Section */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[#8798F7]/15 text-[#263B73] border border-[#8798F7]/30">
-              Application Tracker 2.0
-            </span>
-            <span className="text-xs text-slate-400 font-medium">Zero-Fabrication Live State</span>
+      {/* 1. Header Hero Banner with 3D Roadmap Visual */}
+      <div className="rounded-3xl bg-gradient-to-r from-[#172746] via-[#263B73] to-[#3a5294] text-white p-6 sm:p-8 mb-6 shadow-xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="relative z-10 max-w-2xl">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-bold uppercase tracking-wider mb-2">
+            <Sparkles className="w-3.5 h-3.5 text-[#65CFC3]" />
+            <span className="text-[#65CFC3]">Application Tracker 2.0 • 12-Stage Lifecycle</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#263B73] mt-1 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold font-display text-white tracking-tight mb-1">
             Scholarship Application Management System
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Track your 12-stage application lifecycle, audit document requirements, and manage official deadlines.
+          <p className="text-xs sm:text-sm text-slate-200 leading-relaxed max-w-xl">
+            Track multi-stage government DBT and private scholarship applications with document requirement checklists and audit-verified timelines.
           </p>
+          <div className="flex flex-wrap items-center gap-3 mt-4">
+            <button
+              onClick={() => setIsAddModalOpen(true)}
+              className="px-4 py-2 bg-[#65CFC3] hover:bg-[#8bf4e8] text-[#145A53] font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Track New Application</span>
+            </button>
+            <button
+              onClick={() => setIsReportModalOpen(true)}
+              className="px-3.5 py-2 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-amber-300" />
+              <span>Report Discrepancy</span>
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setIsReportModalOpen(true)}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold flex items-center gap-1.5 shadow-sm transition"
-          >
-            <HelpCircle className="w-3.5 h-3.5 text-amber-500" />
-            <span>Report Discrepancy</span>
-          </button>
-
-          <button
-            onClick={() => setIsAddModalOpen(true)}
-            className="px-4 py-2 rounded-xl bg-[#263B73] hover:bg-[#1a2b56] text-white text-xs font-bold flex items-center gap-2 shadow-md shadow-[#263B73]/20 transition"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Track New Application</span>
-          </button>
+        <div className="relative z-10 shrink-0 w-40 h-28 rounded-2xl overflow-hidden ring-2 ring-white/30 shadow-2xl hidden md:block group">
+          <img
+            src="/images/generated/application_tracker_roadmap.jpg"
+            alt="Application Roadmap 3D"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent"></div>
         </div>
       </div>
 

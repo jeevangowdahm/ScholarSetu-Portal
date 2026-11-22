@@ -46,3 +46,4 @@ Thumbs.db
 .playwright-mcp/
 .guardvibe/
 tools/
+*.zip

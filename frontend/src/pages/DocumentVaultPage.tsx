@@ -235,30 +235,39 @@ export const DocumentVaultPage: React.FC = () => {
     <div className="min-h-screen bg-slate-50/70 pb-24 pt-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        {/* Header Section */}
-        <div className="mb-8">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-aurora-purple mb-1.5">
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>Zero-Plaintext Encrypted Storage (AES-256-GCM)</span>
+        {/* Header Hero Banner with 3D Secure Vault Visual */}
+        <div className="rounded-3xl bg-gradient-to-r from-[#172746] via-[#263B73] to-[#1c325c] text-white p-6 sm:p-8 mb-8 shadow-xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="relative z-10 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-bold uppercase tracking-wider mb-3">
+              <ShieldCheck className="w-4 h-4 text-[#65CFC3]" />
+              <span className="text-[#65CFC3]">Zero-Plaintext Encrypted Custody</span>
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold font-display text-white tracking-tight mb-2">
+              Cryptographic Document Vault
+            </h1>
+            <p className="text-sm text-slate-200 leading-relaxed max-w-xl">
+              Upload income certificates, marksheets, and identity proofs. Every file is encrypted with client-isolated AES-256-GCM and verified with SHA-256 cryptographic hashes.
+            </p>
+            <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-200 mt-4">
+              <span className="flex items-center gap-1.5 text-[#65CFC3]">
+                <Lock className="w-4 h-4" /> AES-256-GCM Authenticated Envelope
+              </span>
+              <span className="flex items-center gap-1.5 text-[#65CFC3]">
+                <FileCheck className="w-4 h-4" /> SHA-256 Bit-Level Integrity Check
+              </span>
+              <span className="flex items-center gap-1.5 text-[#65CFC3]">
+                <Sparkles className="w-4 h-4" /> Instant Multi-Application Reuse
+              </span>
+            </div>
           </div>
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold text-navy font-display tracking-tight">
-                Secure Document Vault
-              </h1>
-              <p className="text-sm text-slate-600 mt-1">
-                Store government certificates, marksheets and bank proofs with cryptographic integrity & instant application reuse.
-              </p>
-            </div>
 
-            {/* Security Architecture Badge */}
-            <div className="flex items-center gap-3 bg-white px-4 py-2.5 rounded-2xl shadow-md border border-slate-200">
-              <Lock className="w-5 h-5 text-aurora-purple" />
-              <div className="text-left">
-                <span className="block text-[10px] uppercase font-bold text-slate-400">Authenticated Cipher</span>
-                <span className="text-xs font-bold text-navy font-mono">AES-256-GCM + SHA-256</span>
-              </div>
-            </div>
+          <div className="relative z-10 shrink-0 w-44 h-32 rounded-2xl overflow-hidden ring-2 ring-white/30 shadow-2xl hidden md:block group">
+            <img
+              src="/images/generated/document_vault_secure.jpg"
+              alt="Secure Document Vault 3D Render"
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent"></div>
           </div>
         </div>
 

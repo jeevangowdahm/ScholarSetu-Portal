@@ -379,42 +379,81 @@ export const LandingPage: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {/* Feature 1 */}
-            <div className="glass-card rounded-3xl p-8 space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#DCEAFF] flex items-center justify-center text-[#263B73]">
-                <CheckCircle className="w-6 h-6" />
+            <div className="glass-card rounded-3xl p-6 sm:p-8 space-y-4 flex flex-col justify-between group">
+              <div>
+                <div className="w-full h-44 rounded-2xl overflow-hidden mb-5 border border-white/60 shadow-md relative">
+                  <img
+                    src="/images/generated/scholarship_discovery_banner.jpg"
+                    alt="Deterministic Rule Matching"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#172746]/60 via-transparent to-transparent"></div>
+                  <span className="absolute bottom-2.5 left-3 px-2.5 py-1 rounded-md bg-[#65CFC3]/90 text-[#145A53] text-[10px] font-bold uppercase tracking-wider">
+                    Gazette-Backed
+                  </span>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-[#DCEAFF] flex items-center justify-center text-[#263B73] mb-3">
+                  <CheckCircle className="w-5 h-5" />
+                </div>
+                <h3 className="font-display font-bold text-xl text-[#172746]">
+                  Deterministic Rule Matching
+                </h3>
+                <p className="text-sm text-[#485c96] leading-relaxed mt-2">
+                  Evaluates every criteria with strict 3-valued logic (PASS, FAIL, UNKNOWN). You always receive the exact guideline clause citing why a requirement passed or failed.
+                </p>
               </div>
-              <h3 className="font-display font-bold text-xl text-[#172746]">
-                Deterministic Rule Matching
-              </h3>
-              <p className="text-sm text-[#485c96] leading-relaxed">
-                Evaluates every criteria with strict 3-valued logic (PASS, FAIL, UNKNOWN). You always receive the exact guideline clause citing why a requirement passed or failed.
-              </p>
             </div>
 
             {/* Feature 2 */}
-            <div className="glass-card rounded-3xl p-8 space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#D8E5FF] flex items-center justify-center text-[#8798F7]">
-                <FolderLock className="w-6 h-6" />
+            <div className="glass-card rounded-3xl p-6 sm:p-8 space-y-4 flex flex-col justify-between group">
+              <div>
+                <div className="w-full h-44 rounded-2xl overflow-hidden mb-5 border border-white/60 shadow-md relative">
+                  <img
+                    src="/images/generated/document_vault_secure.jpg"
+                    alt="Encrypted Document Vault"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#172746]/60 via-transparent to-transparent"></div>
+                  <span className="absolute bottom-2.5 left-3 px-2.5 py-1 rounded-md bg-[#8798F7] text-white text-[10px] font-bold uppercase tracking-wider">
+                    AES-256-GCM
+                  </span>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-[#D8E5FF] flex items-center justify-center text-[#8798F7] mb-3">
+                  <FolderLock className="w-5 h-5" />
+                </div>
+                <h3 className="font-display font-bold text-xl text-[#172746]">
+                  Encrypted Document Vault
+                </h3>
+                <p className="text-sm text-[#485c96] leading-relaxed mt-2">
+                  Store income certificates, marksheets, and caste documents. Encrypted using AES-256-GCM with SHA-256 integrity verification and client-side isolation.
+                </p>
               </div>
-              <h3 className="font-display font-bold text-xl text-[#172746]">
-                Encrypted Document Vault
-              </h3>
-              <p className="text-sm text-[#485c96] leading-relaxed">
-                Store income certificates, marksheets, and caste documents. Encrypted using AES-256-GCM with SHA-256 integrity verification and client-side isolation.
-              </p>
             </div>
 
             {/* Feature 3 */}
-            <div className="glass-card rounded-3xl p-8 space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#65CFC3]/20 flex items-center justify-center text-[#145A53]">
-                <Bot className="w-6 h-6" />
+            <div className="glass-card rounded-3xl p-6 sm:p-8 space-y-4 flex flex-col justify-between group">
+              <div>
+                <div className="w-full h-44 rounded-2xl overflow-hidden mb-5 border border-white/60 shadow-md relative">
+                  <img
+                    src="/images/generated/saarthi_ai_avatar.jpg"
+                    alt="Grounded Saarthi AI"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#172746]/60 via-transparent to-transparent"></div>
+                  <span className="absolute bottom-2.5 left-3 px-2.5 py-1 rounded-md bg-[#65CFC3]/90 text-[#145A53] text-[10px] font-bold uppercase tracking-wider">
+                    Zero Hallucination
+                  </span>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-[#65CFC3]/20 flex items-center justify-center text-[#145A53] mb-3">
+                  <Bot className="w-5 h-5" />
+                </div>
+                <h3 className="font-display font-bold text-xl text-[#172746]">
+                  Grounded Saarthi AI
+                </h3>
+                <p className="text-sm text-[#485c96] leading-relaxed mt-2">
+                  Conversational scholarship guidance grounded exclusively on verified gazettes and ministry portals. Citations link directly to authentic circulars.
+                </p>
               </div>
-              <h3 className="font-display font-bold text-xl text-[#172746]">
-                Grounded Saarthi AI
-              </h3>
-              <p className="text-sm text-[#485c96] leading-relaxed">
-                Conversational scholarship guidance grounded exclusively on verified gazettes and ministry portals. Citations link directly to authentic circulars.
-              </p>
             </div>
           </div>
         </div>
@@ -467,6 +506,57 @@ export const LandingPage: React.FC = () => {
                   src="/images/screen-3d-hero.png"
                   alt="ScholarSetu AI 3D Interface Preview"
                   className="w-full h-auto rounded-2xl shadow-inner object-cover group-hover:scale-[1.02] transition-transform duration-500"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================================
+          APPLICATION LIFECYCLE 2.0 & STUDENT ROADMAP SHOWCASE
+          ========================================================================= */}
+      <section className="py-20 bg-gradient-to-r from-[#172746] via-[#263B73] to-[#1c325c] text-white relative overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            <div className="lg:col-span-6 space-y-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#65CFC3]/20 border border-[#65CFC3]/30 text-xs font-bold uppercase tracking-wider text-[#65CFC3]">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Application Management 2.0</span>
+              </div>
+              <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-white tracking-tight leading-tight">
+                From Eligibility to Direct DBT Bank Disbursement
+              </h2>
+              <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
+                Manage your complete scholarship journey across all 12 audited stages: Interested, Preparing Documents, Ready to Apply, Submitted, Under Review, Interview, Approved, and Disbursed.
+              </p>
+              <div className="grid grid-cols-2 gap-4 pt-2">
+                <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15">
+                  <span className="text-xl font-extrabold text-[#65CFC3] font-display block">12 Stages</span>
+                  <span className="text-xs text-slate-300">Audited State Machine</span>
+                </div>
+                <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15">
+                  <span className="text-xl font-extrabold text-[#8798F7] font-display block">100% Immutable</span>
+                  <span className="text-xs text-slate-300">Audit Activity Timeline</span>
+                </div>
+              </div>
+              <div className="pt-2">
+                <Link
+                  to="/applications"
+                  className="px-6 py-3 rounded-xl bg-[#65CFC3] text-[#145A53] hover:bg-[#8bf4e8] font-bold text-xs uppercase tracking-wider shadow-lg transition inline-flex items-center gap-2"
+                >
+                  <span>Launch Application Workspace</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6">
+              <div className="rounded-3xl p-3 bg-white/10 backdrop-blur-md border border-white/20 shadow-2xl overflow-hidden group">
+                <img
+                  src="/images/generated/application_tracker_roadmap.jpg"
+                  alt="Application Lifecycle Kanban Roadmap"
+                  className="w-full h-auto rounded-2xl object-cover group-hover:scale-105 transition-transform duration-500 shadow-2xl"
                 />
               </div>
             </div>

@@ -172,46 +172,65 @@ export const ScholarshipsDiscoveryPage: React.FC = () => {
     <div className="min-h-screen bg-slate-50/50 pb-24 pt-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        {/* Header Breadcrumb & Title */}
-        <div className="mb-8">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-aurora-purple mb-2">
-            <Link to="/" className="hover:underline">Home</Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <span className="text-slate-600">Scholarship Discovery</span>
-          </div>
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold text-navy font-display tracking-tight">
-                Scholarship Catalog
-              </h1>
-              <p className="text-slate-600 text-sm mt-1">
-                Explore {totalCount} verified government schemes with official circular citations & DBT transfer details.
-              </p>
+        {/* Header Hero Banner with 3D Visual */}
+        <div className="rounded-3xl bg-gradient-to-r from-[#172746] via-[#263B73] to-[#485C96] text-white p-6 sm:p-8 mb-8 shadow-xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="relative z-10 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-bold uppercase tracking-wider mb-3">
+              <Sparkles className="w-3.5 h-3.5 text-[#65CFC3]" />
+              <span className="text-[#65CFC3]">Verified Academic Catalog (2025–26)</span>
             </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold font-display text-white tracking-tight mb-2">
+              National & Global Scholarship Catalog
+            </h1>
+            <p className="text-sm text-slate-200 leading-relaxed max-w-xl">
+              Explore {totalCount} verified schemes across Central DBT Ministries, State Welfare Departments, Corporate CSR trusts, and Global fellowships.
+            </p>
+            <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-200 mt-4">
+              <span className="flex items-center gap-1.5 text-[#65CFC3]">
+                <ShieldCheck className="w-4 h-4" /> 100% Circular Provenance
+              </span>
+              <span className="flex items-center gap-1.5 text-[#65CFC3]">
+                <Award className="w-4 h-4" /> Direct DBT Bank Transfer
+              </span>
+              <span className="flex items-center gap-1.5 text-[#65CFC3]">
+                <Clock className="w-4 h-4" /> Live Deadline Calendar
+              </span>
+            </div>
+          </div>
 
-            {/* Quick Actions / Compare Bar Trigger */}
-            {compareIds.length > 0 && (
-              <div className="flex items-center gap-3 bg-white px-4 py-2.5 rounded-2xl shadow-glass border border-aurora-purple/30 animate-pulse">
-                <span className="text-xs font-bold text-navy">
-                  {compareIds.length} schemes selected for comparison
-                </span>
-                <Link
-                  to={`/compare?ids=${compareIds.join(',')}`}
-                  className="px-3.5 py-1.5 bg-aurora-purple text-white text-xs font-semibold rounded-xl hover:bg-aurora-purple/90 transition shadow-sm"
-                >
-                  Compare Now
-                </Link>
-                <button
-                  onClick={() => setCompareIds([])}
-                  className="text-slate-400 hover:text-slate-600"
-                  title="Clear comparison selection"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            )}
+          <div className="relative z-10 shrink-0 w-44 h-32 rounded-2xl overflow-hidden ring-2 ring-white/30 shadow-2xl hidden md:block group">
+            <img
+              src="/images/generated/scholarship_discovery_banner.jpg"
+              alt="Scholarship Discovery Banner"
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent"></div>
           </div>
         </div>
+
+        {/* Quick Actions / Compare Bar Trigger */}
+        {compareIds.length > 0 && (
+          <div className="mb-6 flex items-center justify-between gap-3 bg-white px-5 py-3 rounded-2xl shadow-md border border-[#8798F7]/30 animate-pulse">
+            <span className="text-xs font-bold text-navy">
+              {compareIds.length} schemes selected for side-by-side comparison
+            </span>
+            <div className="flex items-center gap-2">
+              <Link
+                to={`/compare?ids=${compareIds.join(',')}`}
+                className="px-4 py-1.5 bg-[#263B73] text-white text-xs font-bold rounded-xl hover:bg-[#172746] transition shadow-sm"
+              >
+                Compare Now
+              </Link>
+              <button
+                onClick={() => setCompareIds([])}
+                className="text-slate-400 hover:text-slate-600 p-1"
+                title="Clear comparison selection"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Search & Quick Filters Bar */}
         <div className="bg-white/80 backdrop-blur-md rounded-2xl p-4 shadow-glass border border-white/60 mb-8">
