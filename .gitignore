@@ -45,3 +45,4 @@ data/documents/*
 Thumbs.db
 .playwright-mcp/
 .guardvibe/
+tools/
