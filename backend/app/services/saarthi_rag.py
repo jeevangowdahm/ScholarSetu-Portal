@@ -186,11 +186,15 @@ def ask_saarthi(
     lang_instruction = ""
     if language and language != "en":
         lang_names = {
-            "kn": "Kannada", "hi": "Hindi", "ta": "Tamil", "te": "Telugu",
-            "ml": "Malayalam", "mr": "Marathi", "bn": "Bengali", "gu": "Gujarati"
+            "kn": "Kannada (ಕನ್ನಡ)", "hi": "Hindi (हिन्दी)", "ta": "Tamil (தமிழ்)", "te": "Telugu (తెలుగు)",
+            "ml": "Malayalam (മലയാളം)", "mr": "Marathi (मराठी)", "bn": "Bengali (বাংলা)", "gu": "Gujarati (ગુજરાતી)"
         }
         target_name = lang_names.get(language, "English")
-        lang_instruction = f"Please provide your response in {target_name} language while keeping official scheme names and portal URLs in standard English.\n"
+        lang_instruction = (
+            f"\n*** CRITICAL MULTILINGUAL INSTRUCTION ***\n"
+            f"The user has selected {target_name}. You MUST compose your ENTIRE explanation, advice, and criteria in {target_name}.\n"
+            f"Keep official URLs (e.g. https://scholarships.gov.in) and alphanumeric scheme codes in standard English characters, but translate all descriptions, advice, headings, and bullet points into fluent and natural {target_name}.\n"
+        )
 
     system_instruction = (
         "You are Saarthi AI, the premier scholarship and study-abroad advisor for ScholarSetu AI.\n"

@@ -22,9 +22,11 @@ import {
 import api from '../services/api';
 import { Scholarship } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { useTranslation } from '../i18n/translations';
 
 export const ScholarshipsDiscoveryPage: React.FC = () => {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [schemes, setSchemes] = useState<Scholarship[]>([]);
@@ -284,13 +286,13 @@ export const ScholarshipsDiscoveryPage: React.FC = () => {
               <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
                 <div className="flex items-center gap-2">
                   <SlidersHorizontal className="w-4 h-4 text-aurora-purple" />
-                  <h2 className="text-sm font-bold text-navy uppercase tracking-wider">Filters</h2>
+                  <h2 className="text-sm font-bold text-navy uppercase tracking-wider">{t('filters')}</h2>
                 </div>
                 <button
                   onClick={handleClearFilters}
                   className="text-xs text-slate-500 hover:text-aurora-purple font-medium"
                 >
-                  Reset All
+                  {t('resetAll')}
                 </button>
               </div>
 
@@ -298,7 +300,7 @@ export const ScholarshipsDiscoveryPage: React.FC = () => {
                 {/* Education Level */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                    Education Level
+                    {t('educationLevel')}
                   </label>
                   <select
                     value={selectedLevel}
@@ -315,7 +317,7 @@ export const ScholarshipsDiscoveryPage: React.FC = () => {
                 {/* Social Category */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                    Category / Caste
+                    {t('casteCategory')}
                   </label>
                   <select
                     value={selectedCategory}
@@ -332,7 +334,7 @@ export const ScholarshipsDiscoveryPage: React.FC = () => {
                 {/* Domicile State */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                    State / Domicile
+                    {t('stateDomicile')}
                   </label>
                   <select
                     value={selectedState}
@@ -349,7 +351,7 @@ export const ScholarshipsDiscoveryPage: React.FC = () => {
                 {/* Gender */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                    Gender
+                    {t('gender')}
                   </label>
                   <select
                     value={selectedGender}
@@ -368,7 +370,7 @@ export const ScholarshipsDiscoveryPage: React.FC = () => {
               <div className="mt-8 p-4 rounded-xl bg-gradient-to-br from-aurora-purple/10 to-aurora-cyan/10 border border-aurora-purple/20">
                 <div className="flex items-center gap-2 mb-2">
                   <Sparkles className="w-4 h-4 text-aurora-purple" />
-                  <span className="text-xs font-bold text-navy">Saarthi AI Advisor</span>
+                  <span className="text-xs font-bold text-navy">{t('saarthiAdvisor')}</span>
                 </div>
                 <p className="text-[11px] text-slate-600 leading-relaxed mb-3">
                   Unsure which scheme fits your caste certificate or family income slab? Ask Saarthi with zero hallucinations.
@@ -377,7 +379,7 @@ export const ScholarshipsDiscoveryPage: React.FC = () => {
                   to="/eligibility"
                   className="inline-block w-full text-center py-2 bg-white text-navy font-semibold text-xs rounded-lg border border-slate-200 hover:border-aurora-purple transition shadow-xs"
                 >
-                  Run Eligibility Engine
+                  {t('runEvaluation')}
                 </Link>
               </div>
             </div>
@@ -507,7 +509,7 @@ export const ScholarshipsDiscoveryPage: React.FC = () => {
                       <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
                         <div>
                           <span className="block text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
-                            Financial Benefit
+                            {t('financialBenefit')}
                           </span>
                           <span className="text-sm font-extrabold text-navy font-display">
                             {scheme.benefit_amount}
@@ -519,7 +521,7 @@ export const ScholarshipsDiscoveryPage: React.FC = () => {
                             to={`/scholarships/${scheme.id}`}
                             className="px-3 py-1.5 bg-slate-100 text-navy hover:bg-aurora-purple hover:text-white transition rounded-xl text-xs font-semibold flex items-center gap-1 shadow-xs"
                           >
-                            <span>Details</span>
+                            <span>{t('details')}</span>
                             <ChevronRight className="w-3.5 h-3.5" />
                           </Link>
                         </div>

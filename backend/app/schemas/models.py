@@ -110,3 +110,4 @@ class ScholarshipReportRequest(BaseModel):
 class SaarthiChatRequest(BaseModel):
     message: str
     session_id: Optional[str] = None
+    language: Optional[str] = "en"

@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 import { ScholarSetuLogo } from '../common/ScholarSetuLogo';
+import { useTranslation } from '../../i18n/translations';
 
 const LANGUAGES = [
   { code: 'en', label: 'English', native: 'English' },
@@ -41,13 +42,13 @@ export const Navbar: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { t, currentLang, setLanguage } = useTranslation();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const [discoverDropdownOpen, setDiscoverDropdownOpen] = useState(false);
 
-  const [currentLang, setCurrentLang] = useState(() => localStorage.getItem('scholarsetu_lang') || 'en');
   const [unreadNotifications, setUnreadNotifications] = useState(0);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -89,10 +90,8 @@ export const Navbar: React.FC = () => {
   }, [user, location.pathname]);
 
   const handleSelectLanguage = (code: string) => {
-    setCurrentLang(code);
-    localStorage.setItem('scholarsetu_lang', code);
+    setLanguage(code as any);
     setLangDropdownOpen(false);
-    window.dispatchEvent(new CustomEvent('language-change', { detail: { lang: code } }));
   };
 
   const isActive = (path: string) => location.pathname === path || location.pathname.startsWith(path + '/');
@@ -125,7 +124,7 @@ export const Navbar: React.FC = () => {
               }`}
             >
               <Compass className="w-4 h-4" />
-              <span>Discover</span>
+              <span>{t('discover')}</span>
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
 
@@ -141,8 +140,8 @@ export const Navbar: React.FC = () => {
                 >
                   <ShieldCheck className="w-5 h-5 text-emerald-600" />
                   <div>
-                    <span className="block text-xs font-bold">Indian Government Schemes</span>
-                    <span className="block text-[10px] text-slate-500">Central & State DBT Scholarships</span>
+                    <span className="block text-xs font-bold">{t('govSchemes')}</span>
+                    <span className="block text-[10px] text-slate-500">{t('govSchemesDesc')}</span>
                   </div>
                 </Link>
 
@@ -153,8 +152,8 @@ export const Navbar: React.FC = () => {
                 >
                   <Building2 className="w-5 h-5 text-aurora-purple" />
                   <div>
-                    <span className="block text-xs font-bold">Private & CSR Foundations</span>
-                    <span className="block text-[10px] text-slate-500">Tata, Reliance, Birla, HDFC & NGOs</span>
+                    <span className="block text-xs font-bold">{t('privateCsr')}</span>
+                    <span className="block text-[10px] text-slate-500">{t('privateCsrDesc')}</span>
                   </div>
                 </Link>
 
@@ -165,8 +164,8 @@ export const Navbar: React.FC = () => {
                 >
                   <GraduationCap className="w-5 h-5 text-aurora-cyan-dark" />
                   <div>
-                    <span className="block text-xs font-bold">Study Abroad & Global Grants</span>
-                    <span className="block text-[10px] text-slate-500">Chevening, DAAD, Fulbright, Erasmus</span>
+                    <span className="block text-xs font-bold">{t('studyAbroad')}</span>
+                    <span className="block text-[10px] text-slate-500">{t('studyAbroadDesc')}</span>
                   </div>
                 </Link>
 
@@ -189,8 +188,8 @@ export const Navbar: React.FC = () => {
                 >
                   <Award className="w-5 h-5 text-indigo-600" />
                   <div>
-                    <span className="block text-xs font-bold">Colleges &amp; NIRF Rankings</span>
-                    <span className="block text-[10px] text-slate-500">Top Universities &amp; Accepted Grants</span>
+                    <span className="block text-xs font-bold">{t('colleges')}</span>
+                    <span className="block text-[10px] text-slate-500">{t('collegesDesc')}</span>
                   </div>
                 </Link>
               </div>
@@ -206,7 +205,7 @@ export const Navbar: React.FC = () => {
             }`}
           >
             <CheckCircle className="w-4 h-4" />
-            <span>Eligibility Engine</span>
+            <span>{t('eligibilityEngine')}</span>
           </Link>
 
           <Link
@@ -218,7 +217,7 @@ export const Navbar: React.FC = () => {
             }`}
           >
             <Layers className="w-4 h-4" />
-            <span>Compare</span>
+            <span>{t('compare')}</span>
           </Link>
 
           {user && (
@@ -231,7 +230,7 @@ export const Navbar: React.FC = () => {
                     : 'text-[#263B73] hover:bg-slate-100'
                 }`}
               >
-                Dashboard
+                {t('dashboard')}
               </Link>
 
               <Link
@@ -243,7 +242,7 @@ export const Navbar: React.FC = () => {
                 }`}
               >
                 <FolderLock className="w-4 h-4" />
-                <span>Vault</span>
+                <span>{t('vault')}</span>
               </Link>
 
               <Link
@@ -255,7 +254,7 @@ export const Navbar: React.FC = () => {
                 }`}
               >
                 <Bookmark className="w-4 h-4" />
-                <span>Saved</span>
+                <span>{t('saved')}</span>
               </Link>
             </>
           )}
@@ -269,7 +268,7 @@ export const Navbar: React.FC = () => {
             }`}
           >
             <HelpCircle className="w-4 h-4" />
-            <span>Support</span>
+            <span>{t('support')}</span>
           </Link>
         </nav>
 
@@ -361,7 +360,7 @@ export const Navbar: React.FC = () => {
                     className="absolute right-0 mt-2 w-64 rounded-2xl bg-white shadow-[0_20px_50px_rgba(0,0,0,0.25)] border border-slate-200 p-2 z-[999] ring-1 ring-slate-900/10 animate-in fade-in slide-in-from-top-2"
                   >
                     <div className="px-3 py-2.5 border-b border-slate-100 mb-1 bg-slate-50 rounded-xl">
-                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Signed in as</p>
+                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{t('signedInAs')}</p>
                       <p className="text-xs font-bold text-navy truncate">{user.email}</p>
                     </div>
 
@@ -371,7 +370,7 @@ export const Navbar: React.FC = () => {
                       className="flex items-center space-x-2.5 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-slate-100 text-navy transition"
                     >
                       <Layers className="w-4 h-4 text-aurora-purple" />
-                      <span>Student Dashboard</span>
+                      <span>{t('dashboard')}</span>
                     </Link>
 
                     <Link
@@ -380,7 +379,7 @@ export const Navbar: React.FC = () => {
                       className="flex items-center space-x-2.5 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-slate-100 text-navy transition"
                     >
                       <User className="w-4 h-4 text-aurora-purple" />
-                      <span>Profile & Settings</span>
+                      <span>{t('profile')}</span>
                     </Link>
 
                     <Link
@@ -389,7 +388,7 @@ export const Navbar: React.FC = () => {
                       className="flex items-center space-x-2.5 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-slate-100 text-navy transition"
                     >
                       <FolderLock className="w-4 h-4 text-aurora-cyan-dark" />
-                      <span>Document Vault</span>
+                      <span>{t('vault')}</span>
                     </Link>
 
                     <Link
@@ -398,7 +397,7 @@ export const Navbar: React.FC = () => {
                       className="flex items-center space-x-2.5 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-slate-100 text-navy transition"
                     >
                       <CheckCircle className="w-4 h-4 text-emerald-600" />
-                      <span>Application Tracker</span>
+                      <span>{t('applications')}</span>
                     </Link>
 
                     <Link
@@ -407,7 +406,7 @@ export const Navbar: React.FC = () => {
                       className="flex items-center space-x-2.5 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-slate-100 text-navy transition"
                     >
                       <Bell className="w-4 h-4 text-aurora-purple" />
-                      <span>Notifications</span>
+                      <span>{t('notifications')}</span>
                       {unreadNotifications > 0 && (
                         <span className="ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white">
                           {unreadNotifications}
@@ -426,7 +425,7 @@ export const Navbar: React.FC = () => {
                       className="w-full flex items-center space-x-2.5 px-3 py-2 text-xs font-bold rounded-xl text-rose-600 hover:bg-rose-50 text-left transition"
                     >
                       <LogOut className="w-4 h-4" />
-                      <span>Sign Out</span>
+                      <span>{t('signOut')}</span>
                     </button>
                   </div>
                 )}
@@ -438,13 +437,13 @@ export const Navbar: React.FC = () => {
                 to="/login"
                 className="px-4 py-2 text-xs font-bold text-navy hover:bg-slate-100 rounded-xl transition"
               >
-                Sign In
+                {t('signIn')}
               </Link>
               <Link
                 to="/register"
                 className="px-4 py-2 text-xs font-bold text-white bg-navy hover:bg-navy/90 rounded-xl shadow-xs transition"
               >
-                Get Started
+                {t('getStarted')}
               </Link>
             </div>
           )}
@@ -481,42 +480,42 @@ export const Navbar: React.FC = () => {
             onClick={() => setMobileMenuOpen(false)}
             className="block px-3 py-2 rounded-xl text-sm font-bold text-navy hover:bg-slate-50"
           >
-            Government Scholarships
+            {t('govSchemes')}
           </Link>
           <Link
             to="/scholarships/private"
             onClick={() => setMobileMenuOpen(false)}
             className="block px-3 py-2 rounded-xl text-sm font-bold text-navy hover:bg-slate-50"
           >
-            Private & Corporate CSR
+            {t('privateCsr')}
           </Link>
           <Link
             to="/study-abroad"
             onClick={() => setMobileMenuOpen(false)}
             className="block px-3 py-2 rounded-xl text-sm font-bold text-navy hover:bg-slate-50"
           >
-            Study Abroad & Global Grants
+            {t('studyAbroad')}
           </Link>
           <Link
             to="/colleges"
             onClick={() => setMobileMenuOpen(false)}
             className="block px-3 py-2 rounded-xl text-sm font-bold text-navy hover:bg-slate-50"
           >
-            Top Colleges &amp; NIRF Rankings
+            {t('colleges')}
           </Link>
           <Link
             to="/eligibility"
             onClick={() => setMobileMenuOpen(false)}
             className="block px-3 py-2 rounded-xl text-sm font-bold text-navy hover:bg-slate-50"
           >
-            Eligibility Engine
+            {t('eligibilityEngine')}
           </Link>
           <Link
             to="/compare"
             onClick={() => setMobileMenuOpen(false)}
             className="block px-3 py-2 rounded-xl text-sm font-bold text-navy hover:bg-slate-50"
           >
-            Compare Schemes
+            {t('compare')}
           </Link>
           {user ? (
             <>
@@ -525,35 +524,35 @@ export const Navbar: React.FC = () => {
                 onClick={() => setMobileMenuOpen(false)}
                 className="block px-3 py-2 rounded-xl text-sm font-bold text-navy hover:bg-slate-50"
               >
-                Dashboard
+                {t('dashboard')}
               </Link>
               <Link
                 to="/vault"
                 onClick={() => setMobileMenuOpen(false)}
                 className="block px-3 py-2 rounded-xl text-sm font-bold text-navy hover:bg-slate-50"
               >
-                Document Vault
+                {t('vault')}
               </Link>
               <Link
                 to="/applications"
                 onClick={() => setMobileMenuOpen(false)}
                 className="block px-3 py-2 rounded-xl text-sm font-bold text-navy hover:bg-slate-50"
               >
-                Application Tracker
+                {t('applications')}
               </Link>
               <Link
                 to="/saved"
                 onClick={() => setMobileMenuOpen(false)}
                 className="block px-3 py-2 rounded-xl text-sm font-bold text-navy hover:bg-slate-50"
               >
-                Saved Shortlist
+                {t('saved')}
               </Link>
               <Link
                 to="/profile"
                 onClick={() => setMobileMenuOpen(false)}
                 className="block px-3 py-2 rounded-xl text-sm font-bold text-navy hover:bg-slate-50"
               >
-                Profile & Settings
+                {t('profile')}
               </Link>
               <button
                 onClick={() => {
@@ -563,7 +562,7 @@ export const Navbar: React.FC = () => {
                 }}
                 className="w-full text-left px-3 py-2 rounded-xl text-sm font-bold text-rose-600 hover:bg-rose-50"
               >
-                Sign Out
+                {t('signOut')}
               </button>
             </>
           ) : (
@@ -573,14 +572,14 @@ export const Navbar: React.FC = () => {
                 onClick={() => setMobileMenuOpen(false)}
                 className="w-full text-center py-2.5 rounded-xl border border-slate-200 text-navy font-bold text-xs"
               >
-                Sign In
+                {t('signIn')}
               </Link>
               <Link
                 to="/register"
                 onClick={() => setMobileMenuOpen(false)}
                 className="w-full text-center py-2.5 rounded-xl bg-navy text-white font-bold text-xs shadow-xs"
               >
-                Get Started
+                {t('getStarted')}
               </Link>
             </div>
           )}

@@ -21,8 +21,22 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 import { SaarthiMessage } from '../../types';
+import { useTranslation, SupportedLanguage } from '../../i18n/translations';
+
+const LANG_MAP: Record<string, string> = {
+  en: 'en-IN',
+  kn: 'kn-IN',
+  hi: 'hi-IN',
+  ta: 'ta-IN',
+  te: 'te-IN',
+  ml: 'ml-IN',
+  mr: 'mr-IN',
+  bn: 'bn-IN',
+  gu: 'gu-IN',
+};
 
 export const SaarthiFloatingDrawer: React.FC = () => {
+  const { t, currentLang } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [inputMessage, setInputMessage] = useState('');
@@ -35,8 +49,7 @@ export const SaarthiFloatingDrawer: React.FC = () => {
 
   const welcomeMessage: SaarthiMessage = {
     sender: 'saarthi',
-    content:
-      'Namaste! I am Saarthi AI, your grounded scholarship advisor. I provide guidance verified directly against official government circulars and gazette notifications. How can I help your academic journey today?',
+    content: t('saarthiGreeting'),
     citations: []
   };
 
@@ -54,7 +67,7 @@ export const SaarthiFloatingDrawer: React.FC = () => {
       const recognition = new SpeechRecognition();
       recognition.continuous = false;
       recognition.interimResults = true;
-      recognition.lang = 'en-IN';
+      recognition.lang = LANG_MAP[currentLang] || 'en-IN';
 
       recognition.onresult = (event: any) => {
         const transcript = Array.from(event.results)
@@ -73,7 +86,17 @@ export const SaarthiFloatingDrawer: React.FC = () => {
 
       recognitionRef.current = recognition;
     }
-  }, []);
+  }, [currentLang]);
+
+  // Update initial greeting if user switches language before chatting
+  useEffect(() => {
+    setMessages((prev) => {
+      if (prev.length <= 1 && prev[0]?.sender === 'saarthi') {
+        return [{ sender: 'saarthi', content: t('saarthiGreeting'), citations: [] }];
+      }
+      return prev;
+    });
+  }, [currentLang]);
 
   const toggleListening = () => {
     if (!recognitionRef.current) {
@@ -193,7 +216,7 @@ export const SaarthiFloatingDrawer: React.FC = () => {
         success: boolean;
         reply: string;
         citations: Array<{ scheme_code: string; source_url: string; clause: string }>;
-      }>('/api/v1/saarthi/chat', { message: text, session_id: sessionId });
+      }>('/api/v1/saarthi/chat', { message: text, session_id: sessionId, language: currentLang });
 
       if (response && response.reply) {
         setMessages((prev) => [
@@ -467,7 +490,7 @@ export const SaarthiFloatingDrawer: React.FC = () => {
               type="text"
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
-              placeholder={isListening ? "Listening... Speak now..." : "Ask about eligibility, income limits, or required documents..."}
+              placeholder={isListening ? "Listening... Speak now..." : t('placeholderQuery')}
               className={`flex-1 px-4 py-2.5 rounded-full text-sm bg-white border transition-all ${
                 isListening
                   ? 'border-rose-400 ring-2 ring-rose-200 bg-rose-50/30'

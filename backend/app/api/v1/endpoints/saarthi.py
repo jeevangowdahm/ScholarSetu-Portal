@@ -22,7 +22,7 @@ def chat_with_saarthi(
     session_id = req.session_id or str(uuid.uuid4())
     
     # Run Grounded RAG
-    ai_response = ask_saarthi(db, req.message)
+    ai_response = ask_saarthi(db, req.message, language=req.language or "en")
 
     # Persist conversation if user is logged in
     if current_user:
