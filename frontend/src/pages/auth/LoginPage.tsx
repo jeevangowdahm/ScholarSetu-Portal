@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Sparkles, Eye, EyeOff, Lock, Mail, ArrowRight, ShieldCheck, AlertCircle, KeyRound, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -6,8 +6,9 @@ import { useAuth } from '../../context/AuthContext';
 export const LoginPage: React.FC = () => {
   const { login, verifyMFA, loginWithGoogle, user } = useAuth();
   const navigate = useNavigate();
+  const googleBtnRef = useRef<HTMLDivElement>(null);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (user) {
       navigate('/dashboard');
     }
@@ -59,7 +60,68 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleMockGoogleLogin = async () => {
+  // Initialize official Google Identity Services (One-Tap & rendered button)
+  useEffect(() => {
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '76639604094-eavn6t77rdnql44f5dsfflnp72efgl62.apps.googleusercontent.com';
+
+    const initGoogleIdentity = () => {
+      if (typeof window !== 'undefined' && (window as any).google?.accounts?.id) {
+        try {
+          (window as any).google.accounts.id.initialize({
+            client_id: clientId,
+            callback: async (response: any) => {
+              if (response.credential) {
+                setIsLoading(true);
+                setError(null);
+                try {
+                  await loginWithGoogle(response.credential);
+                  navigate('/dashboard');
+                } catch (err: any) {
+                  setError(err?.message || 'Google identity verification failed.');
+                } finally {
+                  setIsLoading(false);
+                }
+              }
+            },
+            auto_select: false,
+            cancel_on_tap_outside: true,
+          });
+
+          if (googleBtnRef.current) {
+            googleBtnRef.current.innerHTML = '';
+            (window as any).google.accounts.id.renderButton(googleBtnRef.current, {
+              theme: 'outline',
+              size: 'large',
+              width: 320,
+              text: 'continue_with',
+              shape: 'rectangular',
+            });
+          }
+        } catch (e) {
+          console.warn('Google Identity initialization failed:', e);
+        }
+      }
+    };
+
+    if ((window as any).google?.accounts?.id) {
+      initGoogleIdentity();
+    } else {
+      const timer = setTimeout(initGoogleIdentity, 600);
+      return () => clearTimeout(timer);
+    }
+  }, [loginWithGoogle, navigate]);
+
+  const handleGoogleSignInClick = () => {
+    setIsLoading(true);
+    setError(null);
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '76639604094-eavn6t77rdnql44f5dsfflnp72efgl62.apps.googleusercontent.com';
+    const redirectUri = `${window.location.origin}/auth/callback`;
+    const scope = encodeURIComponent('openid email profile');
+    const googleAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${scope}&access_type=offline&prompt=select_account`;
+    window.location.href = googleAuthUrl;
+  };
+
+  const handleDemoStudentLogin = async () => {
     setIsLoading(true);
     try {
       const res = await login('student@scholarsetu.edu', 'SecurePassword2026!');
@@ -70,7 +132,7 @@ export const LoginPage: React.FC = () => {
       }
       navigate('/dashboard');
     } catch {
-      setError('Google sign-in initialization failed');
+      setError('Demo sign-in failed');
     } finally {
       setIsLoading(false);
     }
@@ -155,13 +217,17 @@ export const LoginPage: React.FC = () => {
               </p>
             </div>
 
-            {/* Google OAuth Button */}
+            {/* Google Identity Services Rendered Container (when GIS ready) */}
+            <div ref={googleBtnRef} className="w-full flex justify-center empty:hidden" />
+
+            {/* Real Google OAuth Button (Triggers Google Account Chooser & Auth Callback) */}
             <button
-              onClick={handleMockGoogleLogin}
+              onClick={handleGoogleSignInClick}
               type="button"
-              className="w-full py-3 px-4 rounded-xl border border-[#A9C8FF]/70 bg-white hover:bg-[#DCEAFF]/40 text-[#172746] font-bold text-sm shadow-sm flex items-center justify-center space-x-3 transition-all hover:scale-[1.01]"
+              disabled={isLoading}
+              className="w-full py-3 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-[#172746] font-bold text-sm shadow-sm flex items-center justify-center space-x-3 transition-all hover:scale-[1.01] cursor-pointer"
             >
-              <svg className="w-4 h-4" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
                 <path
                   fill="#4285F4"
                   d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -248,13 +314,24 @@ export const LoginPage: React.FC = () => {
               </button>
             </form>
 
-            <div className="text-center pt-2">
+            <div className="text-center pt-2 space-y-2">
               <p className="text-xs text-[#485c96]">
                 Don't have an account yet?{' '}
                 <Link to="/auth/register" className="font-bold text-[#263B73] hover:underline">
                   Create an account
                 </Link>
               </p>
+
+              <div className="pt-2 border-t border-slate-200/60">
+                <button
+                  type="button"
+                  onClick={handleDemoStudentLogin}
+                  disabled={isLoading}
+                  className="text-[11px] font-semibold text-slate-400 hover:text-slate-700 transition underline cursor-pointer"
+                >
+                  Developer quick-test demo (student@scholarsetu.edu)
+                </button>
+              </div>
             </div>
           </>
         )}

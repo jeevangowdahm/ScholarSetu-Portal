@@ -9,7 +9,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<any>;
   verifyMFA: (tempToken: string, code: string) => Promise<any>;
-  loginWithGoogle: (credential: string) => Promise<void>;
+  loginWithGoogle: (credentialOrPayload: string | { credential?: string; code?: string; redirect_uri?: string }) => Promise<any>;
   register: (fullName: string, email: string, password: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -103,17 +103,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const loginWithGoogle = async (credential: string) => {
+  const loginWithGoogle = async (credentialOrPayload: string | { credential?: string; code?: string; redirect_uri?: string }) => {
     setIsLoading(true);
     try {
+      const payload = typeof credentialOrPayload === 'string'
+        ? { credential: credentialOrPayload }
+        : credentialOrPayload;
       const data = await api.post<{ success: boolean; access_token: string; user: User; profile: StudentProfile }>(
         '/api/v1/auth/google',
-        { credential }
+        payload
       );
-      localStorage.setItem('scholarsetu_token', data.access_token);
-      setToken(data.access_token);
-      setUser(data.user);
-      setProfile(data.profile || null);
+      if (data && data.access_token) {
+        localStorage.setItem('scholarsetu_token', data.access_token);
+        setToken(data.access_token);
+        if (data.user) setUser(data.user);
+        setProfile(data.profile || null);
+      }
+      return data;
     } finally {
       setIsLoading(false);
     }

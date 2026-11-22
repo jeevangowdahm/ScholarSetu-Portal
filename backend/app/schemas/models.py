@@ -18,7 +18,9 @@ class RegisterRequest(BaseModel):
     password: str
 
 class GoogleAuthRequest(BaseModel):
-    credential: str
+    credential: Optional[str] = None
+    code: Optional[str] = None
+    redirect_uri: Optional[str] = None
 
 class TokenResponse(BaseModel):
     access_token: str

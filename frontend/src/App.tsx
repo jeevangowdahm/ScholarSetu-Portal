@@ -28,6 +28,7 @@ import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
+import { OAuthCallbackPage } from './pages/auth/OAuthCallbackPage';
 
 // Protected Route Guard
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -80,6 +81,7 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     '/auth/forgot-password',
     '/verify-email',
     '/auth/verify-email',
+    '/auth/callback',
   ].includes(location.pathname);
 
   return (
@@ -121,6 +123,7 @@ export const App: React.FC = () => {
             <Route path="/auth/forgot-password" element={<PublicAuthRoute><ForgotPasswordPage /></PublicAuthRoute>} />
             <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/auth/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/auth/callback" element={<OAuthCallbackPage />} />
 
             {/* Protected Student Portal Routes */}
             <Route

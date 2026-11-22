@@ -264,11 +264,59 @@ def disable_mfa(req: MFADisableRequest, user: User = Depends(get_current_user), 
 @router.post("/google", response_model=TokenResponse)
 def login_google(req: GoogleAuthRequest, request: Request, db: Session = Depends(get_db)):
     verify_auth_rate_limit(request)
-    id_info = verify_google_id_token(req.credential)
+    from backend.app.core.config import settings
+    import requests as http_requests
+
+    id_info = None
+
+    # Flow A: Direct Google Identity Services Credential (ID Token)
+    if req.credential:
+        id_info = verify_google_id_token(req.credential)
+
+    # Flow B: OAuth 2.0 Authorization Code Flow
+    elif req.code:
+        token_endpoint = "https://oauth2.googleapis.com/token"
+        redirect_uri = req.redirect_uri or settings.GOOGLE_REDIRECT_URI
+        token_payload = {
+            "code": req.code,
+            "client_id": settings.GOOGLE_CLIENT_ID,
+            "client_secret": settings.GOOGLE_CLIENT_SECRET,
+            "redirect_uri": redirect_uri,
+            "grant_type": "authorization_code"
+        }
+        try:
+            token_resp = http_requests.post(token_endpoint, data=token_payload, timeout=12)
+            if token_resp.status_code == 200:
+                token_data = token_resp.json()
+                raw_id_token = token_data.get("id_token")
+                if raw_id_token:
+                    id_info = verify_google_id_token(raw_id_token)
+                if not id_info and "access_token" in token_data:
+                    # Userinfo endpoint fallback
+                    u_resp = http_requests.get(
+                        "https://www.googleapis.com/oauth2/v3/userinfo",
+                        headers={"Authorization": f"Bearer {token_data['access_token']}"},
+                        timeout=10
+                    )
+                    if u_resp.status_code == 200:
+                        id_info = u_resp.json()
+            else:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Google token exchange failed: {token_resp.text}"
+                )
+        except HTTPException:
+            raise
+        except Exception as ex:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Failed to communicate with Google authentication servers: {str(ex)}"
+            )
+
     if not id_info or "email" not in id_info:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Failed to verify Google identity credential"
+            detail="Failed to verify Google identity credential or retrieve account email"
         )
     
     email = id_info["email"].lower()

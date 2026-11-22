@@ -104,5 +104,20 @@ class TestIntegrationsAndCredentials(unittest.TestCase):
         if settings.VAULT_ENCRYPTION_KEY:
             self.assertNotIn(settings.VAULT_ENCRYPTION_KEY, raw_text)
 
+    def test_06_google_oauth_endpoint(self):
+        """Verify POST /api/v1/auth/google handles credential and code validation properly."""
+        # 1. Reject invalid credentials safely with 400 (never 500)
+        res = self.client.post("/api/v1/auth/google", json={"credential": "invalid.jwt.token"})
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("detail", res.json())
+
+        # 2. Reject empty payload
+        res_empty = self.client.post("/api/v1/auth/google", json={})
+        self.assertEqual(res_empty.status_code, 400)
+
+        # 3. Verify code exchange error handling without 500 crash
+        res_code = self.client.post("/api/v1/auth/google", json={"code": "fake_auth_code_123"})
+        self.assertEqual(res_code.status_code, 400)
+
 if __name__ == "__main__":
     unittest.main()

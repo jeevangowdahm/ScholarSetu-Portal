@@ -48,6 +48,15 @@ def verify_google_id_token(token_string: str) -> Optional[Dict[str, Any]]:
         )
         return id_info
     except Exception:
+        try:
+            # Verify signature against Google public certs
+            id_info = id_token.verify_oauth2_token(
+                token_string,
+                google_requests.Request()
+            )
+            return id_info
+        except Exception:
+            pass
         # Fallback to local decoding if offline in development
         if settings.ENVIRONMENT == "development":
             try:
