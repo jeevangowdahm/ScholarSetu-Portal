@@ -323,6 +323,7 @@ export const EligibilityCheckerPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={loading}
+                  style={{ backgroundColor: '#263B73', color: '#ffffff' }}
                   className="w-full mt-4 py-3.5 bg-[#263B73] hover:bg-[#172746] text-white font-bold text-xs rounded-xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {loading ? (

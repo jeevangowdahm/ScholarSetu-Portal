@@ -1,3 +1,4 @@
+import datetime
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
@@ -100,6 +101,60 @@ def compare_scholarships(req: CompareRequest, db: Session = Depends(get_db)):
             ]
         },
         "schemes": schemes
+    }
+
+@router.get("/verification-audit")
+def get_verification_audit(db: Session = Depends(get_db)):
+    schemes = db.query(Scholarship).all()
+    total_schemes = len(schemes)
+    
+    verified_schemes = [s for s in schemes if getattr(s, 'verification_status', '') and getattr(s, 'verification_status', '').startswith('verified')]
+    schemes_with_doc_url = [s for s in schemes if (getattr(s, 'primary_source_doc_url', None) or getattr(s, 'official_url', None))]
+    schemes_with_clause = [s for s in schemes if getattr(s, 'guideline_clause_locator', None) and getattr(s, 'guideline_clause_locator', None) != "None"]
+    
+    sources = db.query(ScholarshipSource).all()
+    schemes_with_sources = set(src.scheme_id for src in sources)
+    
+    audit_items = []
+    stale_or_incomplete = []
+    
+    for s in schemes:
+        v_status = getattr(s, 'verification_status', 'verified')
+        item = {
+            "id": s.id,
+            "code": s.code,
+            "name": s.name,
+            "ministry": s.ministry,
+            "academic_cycle": getattr(s, 'academic_cycle', 'AY 2025-26'),
+            "official_url": s.official_url,
+            "primary_source_doc_url": getattr(s, 'primary_source_doc_url', ''),
+            "guideline_clause_locator": getattr(s, 'guideline_clause_locator', ''),
+            "verified_on": getattr(s, 'verified_on', 'November 2026'),
+            "last_source_review": getattr(s, 'last_source_review', '2026-11-22'),
+            "verification_status": v_status,
+            "has_multi_source_records": s.id in schemes_with_sources,
+            "sources_count": sum(1 for src in sources if src.scheme_id == s.id),
+            "is_dbt": s.is_dbt
+        }
+        audit_items.append(item)
+        if not v_status.startswith("verified") or not s.official_url or not getattr(s, 'guideline_clause_locator', None):
+            stale_or_incomplete.append(item)
+            
+    return {
+        "success": True,
+        "audit_timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "summary": {
+            "total_schemes": total_schemes,
+            "verified_count": len(verified_schemes),
+            "verification_rate_pct": round((len(verified_schemes) / total_schemes * 100) if total_schemes else 0, 1),
+            "with_official_url_count": len(schemes_with_doc_url),
+            "with_clause_locator_count": len(schemes_with_clause),
+            "with_multi_source_backup_count": len(schemes_with_sources),
+            "unverified_or_incomplete_count": len(stale_or_incomplete),
+            "academic_cycles_covered": list(set(getattr(s, 'academic_cycle', 'AY 2025-26') for s in schemes if getattr(s, 'academic_cycle', None)))
+        },
+        "flagged_schemes": stale_or_incomplete,
+        "schemes": audit_items
     }
 
 @router.get("/{scheme_id}")

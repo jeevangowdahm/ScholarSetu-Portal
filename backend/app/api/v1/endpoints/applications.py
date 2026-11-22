@@ -1,12 +1,22 @@
+import io
+import csv
 import json
 import random
 import datetime
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
-from backend.app.models.entities import User, ScholarshipApplication, Scholarship, ScholarshipReport
+from backend.app.models.entities import (
+    User,
+    ScholarshipApplication,
+    Scholarship,
+    ScholarshipReport,
+    VaultDocument,
+    Notification
+)
 from backend.app.security.auth import get_current_user
 from backend.app.schemas.models import (
     ApplicationCreateRequest,
@@ -30,6 +40,21 @@ VALID_STAGES = [
     "disbursed",
     "withdrawn",
 ]
+
+ALLOWED_TRANSITIONS = {
+    "interested": {"preparing", "ready_to_apply", "withdrawn"},
+    "preparing": {"ready_to_apply", "submitted", "interested", "withdrawn"},
+    "ready_to_apply": {"submitted", "preparing", "withdrawn"},
+    "submitted": {"under_review", "additional_info_required", "withdrawn"},
+    "under_review": {"additional_info_required", "interview", "approved", "rejected", "waitlisted", "withdrawn"},
+    "additional_info_required": {"under_review", "submitted", "rejected", "withdrawn"},
+    "interview": {"approved", "rejected", "waitlisted", "under_review", "withdrawn"},
+    "approved": {"disbursed", "withdrawn"},
+    "waitlisted": {"approved", "rejected", "under_review", "withdrawn"},
+    "disbursed": {"withdrawn"},
+    "rejected": {"withdrawn"},
+    "withdrawn": {"interested"},
+}
 
 def serialize_scheme(scheme: Optional[Scholarship]) -> Optional[dict]:
     if not scheme:
@@ -93,6 +118,11 @@ def serialize_application(app: ScholarshipApplication) -> dict:
         display_amount = app.scholarship.benefit_amount
         display_deadline = app.deadline or app.scholarship.deadline
 
+    # Deadlines: Official vs User-entered distinction
+    official_deadline = app.scholarship.deadline if (app.scholarship and not app.is_manual) else None
+    user_deadline = app.deadline
+    is_official_deadline = bool(app.scholarship and not app.is_manual and (not app.deadline or app.deadline == app.scholarship.deadline))
+
     return {
         "id": app.id,
         "user_id": app.user_id,
@@ -110,6 +140,9 @@ def serialize_application(app: ScholarshipApplication) -> dict:
         "display_url": display_url,
         "display_amount": display_amount,
         "deadline": display_deadline,
+        "official_deadline": official_deadline,
+        "user_deadline": user_deadline,
+        "is_official_deadline": is_official_deadline,
         "submission_date": app.submission_date,
         "notes": app.notes,
         "approved_amount": app.approved_amount,
@@ -188,6 +221,112 @@ def get_application_stats(user: User = Depends(get_current_user), db: Session = 
             "upcoming_deadlines": upcoming_deadlines,
             "stage_counts": stage_counts
         }
+    }
+
+@router.get("/export")
+def export_applications(
+    format: str = Query("json", regex="^(json|csv)$"),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    apps = db.query(ScholarshipApplication).filter(ScholarshipApplication.user_id == user.id).all()
+    serialized = [serialize_application(a) for a in apps]
+
+    if format == "json":
+        return {
+            "success": True,
+            "count": len(serialized),
+            "export_date": datetime.datetime.utcnow().isoformat(),
+            "user_id": user.id,
+            "applications": serialized
+        }
+
+    # CSV Export format
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        "ID", "Scholarship Name", "Provider", "Status", "Academic Year",
+        "Reference No", "Official Deadline", "User Deadline", "Approved Amount",
+        "Disbursed Amount", "Submission Date", "Official Portal URL"
+    ])
+    for a in serialized:
+        writer.writerow([
+            a["id"],
+            a["display_name"],
+            a["display_provider"],
+            a["status"],
+            a["academic_year"],
+            a["reference_no"] or "",
+            a.get("official_deadline") or "",
+            a.get("user_deadline") or "",
+            a["approved_amount"],
+            a["disbursed_amount"],
+            a["submission_date"] or "",
+            a["display_url"] or ""
+        ])
+
+    return Response(
+        content=output.getvalue(),
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": f"attachment; filename=scholarsetu_applications_{user.id}.csv"
+        }
+    )
+
+@router.post("/dispatch-reminders")
+def dispatch_application_reminders(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Evaluates enabled reminders across active applications and dispatches
+    persistent notifications to user inbox.
+    """
+    apps = db.query(ScholarshipApplication).filter(
+        ScholarshipApplication.user_id == user.id,
+        ScholarshipApplication.status.in_(["interested", "preparing", "ready_to_apply"])
+    ).all()
+
+    dispatched = 0
+    today = datetime.date.today()
+
+    for app in apps:
+        try:
+            reminders = json.loads(app.reminders_json or "[]")
+        except Exception:
+            reminders = []
+
+        if not reminders or not app.deadline:
+            continue
+
+        for rem in reminders:
+            if not rem.get("enabled"):
+                continue
+
+            title = f"Reminder: Deadline for {app.custom_scholarship_name or (app.scholarship.name if app.scholarship else 'Scholarship')}"
+            existing_notif = db.query(Notification).filter(
+                Notification.user_id == user.id,
+                Notification.title == title,
+                Notification.created_at >= today
+            ).first()
+
+            if not existing_notif:
+                notif = Notification(
+                    user_id=user.id,
+                    title=title,
+                    message=f"Application stage is currently '{app.status.replace('_', ' ').title()}'. Deadline is scheduled for {app.deadline}. Ensure all checklist items in your Document Vault are attached.",
+                    type="deadline",
+                    is_read=False,
+                    deep_link=f"/applications?id={app.id}"
+                )
+                db.add(notif)
+                dispatched += 1
+
+    db.commit()
+    return {
+        "success": True,
+        "dispatched_count": dispatched,
+        "message": f"Dispatched {dispatched} deadline reminder notifications"
     }
 
 @router.get("/{app_id}")
@@ -343,6 +482,13 @@ def update_application(
         if req.status not in VALID_STAGES:
             raise HTTPException(status_code=400, detail=f"Invalid stage '{req.status}'. Must be one of: {', '.join(VALID_STAGES)}")
         
+        allowed = ALLOWED_TRANSITIONS.get(app.status, set())
+        if req.status not in allowed:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid lifecycle transition from '{app.status}' to '{req.status}'. Allowed target stages from '{app.status}': {sorted(list(allowed))}"
+            )
+
         try:
             timeline = json.loads(app.timeline_json or "[]")
         except Exception:
@@ -396,6 +542,22 @@ def update_application(
     if req.disbursed_amount is not None:
         app.disbursed_amount = req.disbursed_amount
     if req.checklist_json is not None:
+        try:
+            parsed_checklist = json.loads(req.checklist_json)
+            for item in parsed_checklist:
+                vault_id = item.get("linked_vault_id")
+                if vault_id:
+                    vault_doc = db.query(VaultDocument).filter(
+                        VaultDocument.id == vault_id,
+                        VaultDocument.user_id == user.id
+                    ).first()
+                    if not vault_doc:
+                        raise HTTPException(
+                            status_code=403,
+                            detail=f"Forbidden: Vault document #{vault_id} does not exist or does not belong to your account"
+                        )
+        except json.JSONDecodeError:
+            raise HTTPException(status_code=400, detail="Invalid JSON format in checklist_json")
         app.checklist_json = req.checklist_json
     if req.tasks_json is not None:
         app.tasks_json = req.tasks_json

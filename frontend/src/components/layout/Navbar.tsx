@@ -131,8 +131,8 @@ export const Navbar: React.FC = () => {
 
             {discoverDropdownOpen && (
               <div
-                style={{ backgroundColor: '#ffffff', opacity: 1 }}
-                className="absolute left-0 mt-2 w-64 rounded-2xl bg-white shadow-2xl border border-slate-200/90 p-2 z-[100] ring-1 ring-slate-900/10 animate-in fade-in slide-in-from-top-2"
+                style={{ backgroundColor: '#ffffff', opacity: 1, isolation: 'isolate' }}
+                className="absolute left-0 mt-2 w-64 rounded-2xl bg-white shadow-[0_20px_50px_rgba(0,0,0,0.25)] border border-slate-200 p-2 z-[999] ring-1 ring-slate-900/10 animate-in fade-in slide-in-from-top-2"
               >
                 <Link
                   to="/scholarships"
@@ -294,8 +294,8 @@ export const Navbar: React.FC = () => {
 
             {langDropdownOpen && (
               <div
-                style={{ backgroundColor: '#ffffff', opacity: 1 }}
-                className="absolute right-0 mt-2 w-48 rounded-2xl bg-white shadow-2xl border border-slate-200/90 p-2 z-[100] ring-1 ring-slate-900/10 animate-in fade-in slide-in-from-top-2 max-h-72 overflow-y-auto"
+                style={{ backgroundColor: '#ffffff', opacity: 1, isolation: 'isolate' }}
+                className="absolute right-0 mt-2 w-48 rounded-2xl bg-white shadow-[0_20px_50px_rgba(0,0,0,0.25)] border border-slate-200 p-2 z-[999] ring-1 ring-slate-900/10 animate-in fade-in slide-in-from-top-2 max-h-72 overflow-y-auto"
               >
                 <span className="block px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                   Indian Languages
@@ -357,10 +357,10 @@ export const Navbar: React.FC = () => {
                 {/* SOLID HIGH-CONTRAST DROPDOWN (PREVENTS BLEEDING & MERGING) */}
                 {userDropdownOpen && (
                   <div
-                    style={{ backgroundColor: '#ffffff', opacity: 1 }}
-                    className="absolute right-0 mt-2 w-64 rounded-2xl bg-white shadow-2xl border border-slate-200/90 p-2 z-[100] ring-1 ring-slate-900/10 animate-in fade-in slide-in-from-top-2"
+                    style={{ backgroundColor: '#ffffff', opacity: 1, isolation: 'isolate' }}
+                    className="absolute right-0 mt-2 w-64 rounded-2xl bg-white shadow-[0_20px_50px_rgba(0,0,0,0.25)] border border-slate-200 p-2 z-[999] ring-1 ring-slate-900/10 animate-in fade-in slide-in-from-top-2"
                   >
-                    <div className="px-3 py-2.5 border-b border-slate-100 mb-1 bg-slate-50/70 rounded-xl">
+                    <div className="px-3 py-2.5 border-b border-slate-100 mb-1 bg-slate-50 rounded-xl">
                       <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Signed in as</p>
                       <p className="text-xs font-bold text-navy truncate">{user.email}</p>
                     </div>

@@ -81,7 +81,7 @@ def retrieve_relevant_schemes(db: Session, query: str, limit: int = 5) -> List[S
     return [s for _, s in scored_schemes[:limit]]
 
 def call_groq_llm(system_prompt: str, user_prompt: str) -> Optional[str]:
-    """Invokes primary provider: Groq Cloud API with Llama 3.3 70B."""
+    """Invokes primary provider: Groq Cloud API with Qwen 3.8 27B / GPT-OSS 120B."""
     api_key = settings.GROQ_API_KEY or os.environ.get("GROQ_API_KEY", "")
     if not api_key or not api_key.strip():
         return None
@@ -90,7 +90,7 @@ def call_groq_llm(system_prompt: str, user_prompt: str) -> Optional[str]:
         from groq import Groq
         client = Groq(api_key=api_key, timeout=12.0)
         completion = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model="qwen/qwen3.8-27b",
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt}
@@ -106,11 +106,11 @@ def call_groq_llm(system_prompt: str, user_prompt: str) -> Optional[str]:
     return None
 
 def call_gemini_llm(system_prompt: str, user_prompt: str) -> Optional[str]:
-    """Invokes fallback provider: Google Gemini (gemini-1.5-flash)."""
+    """Invokes fallback provider: Google Gemini (gemini-2.5-flash)."""
     if not settings.GEMINI_API_KEY:
         return None
     try:
-        model = genai.GenerativeModel("gemini-1.5-flash")
+        model = genai.GenerativeModel("gemini-2.5-flash")
         chat = model.start_chat()
         full_prompt = f"{system_prompt}\n\nStudent Query: {user_prompt}"
         response = chat.send_message(full_prompt)
@@ -218,13 +218,13 @@ def ask_saarthi(
     if settings.PRIMARY_AI_PROVIDER == "groq" or not settings.GEMINI_API_KEY:
         reply = call_groq_llm(system_instruction, safe_query)
         if reply:
-            provider_used = "groq (Llama 3.3 70B)"
+            provider_used = "groq (Qwen 3.8 27B Primary)"
 
     # Step 2: Fallback to Google Gemini
     if not reply and settings.GEMINI_API_KEY:
         reply = call_gemini_llm(system_instruction, safe_query)
         if reply:
-            provider_used = "gemini (1.5 Flash Fallback)"
+            provider_used = "gemini (2.5 Flash Fallback)"
 
     # Step 3: High-Reliability Local Deterministic Synthesis
     if not reply:
