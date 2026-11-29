@@ -76,8 +76,11 @@ export const ScholarshipsDiscoveryPage: React.FC = () => {
       .catch(() => {});
 
     if (user) {
-      api.get<Array<{ scheme_id: number }>>('/api/v1/shortlist/')
-        .then((items) => setShortlistedIds(items.map((i) => i.scheme_id)))
+      api.get<any>('/api/v1/shortlist/')
+        .then((res) => {
+          const items: Array<{ scheme_id: number }> = Array.isArray(res) ? res : (res?.data || []);
+          setShortlistedIds(items.map((i) => i.scheme_id));
+        })
         .catch(() => {});
     }
   }, [user]);

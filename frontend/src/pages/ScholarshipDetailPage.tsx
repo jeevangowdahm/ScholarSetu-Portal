@@ -57,7 +57,8 @@ export const ScholarshipDetailPage: React.FC = () => {
 
         // Check if shortlisted
         if (user) {
-          const shortlist = await api.get<Array<{ scheme_id: number; notes: string }>>('/api/v1/shortlist/').catch(() => []);
+          const shortlistRes = await api.get<any>('/api/v1/shortlist/').catch(() => []);
+          const shortlist: Array<{ scheme_id: number; notes: string }> = Array.isArray(shortlistRes) ? shortlistRes : (shortlistRes?.data || []);
           const match = shortlist.find((item) => item.scheme_id === Number(id));
           if (match) {
             setIsSaved(true);
@@ -65,7 +66,8 @@ export const ScholarshipDetailPage: React.FC = () => {
           }
 
           // Fetch user's vault documents to cross-check requirements
-          const docs = await api.get<VaultDocument[]>('/api/v1/vault/documents').catch(() => []);
+          const docsRes = await api.get<any>('/api/v1/vault/documents').catch(() => []);
+          const docs: VaultDocument[] = Array.isArray(docsRes) ? docsRes : (docsRes?.documents || docsRes?.data || []);
           setVaultDocs(docs);
         }
       } catch (err: any) {
