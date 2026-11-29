@@ -161,9 +161,8 @@ export const SaarthiFloatingDrawer: React.FC = () => {
     setLoadingHistory(true);
     try {
       const res: any = await api.get('/api/v1/saarthi/conversations');
-      if (res && res.data) {
-        setHistoryList(res.data);
-      }
+      const list = Array.isArray(res) ? res : (res?.conversations || res?.data || []);
+      setHistoryList(list);
     } catch {
       // Ignored if user not logged in
     } finally {
@@ -175,10 +174,11 @@ export const SaarthiFloatingDrawer: React.FC = () => {
     setLoadingHistory(true);
     try {
       const res: any = await api.get(`/api/v1/saarthi/conversations/${sessId}/messages`);
-      if (res && res.data && res.data.length > 0) {
+      const msgs = Array.isArray(res) ? res : (res?.messages || res?.data || []);
+      if (msgs.length > 0) {
         setMessages(
-          res.data.map((m: any) => ({
-            sender: m.role === 'user' ? 'user' : 'saarthi',
+          msgs.map((m: any) => ({
+            sender: (m.sender || m.role) === 'user' ? 'user' : 'saarthi',
             content: m.content,
             citations: m.citations || [],
           }))
