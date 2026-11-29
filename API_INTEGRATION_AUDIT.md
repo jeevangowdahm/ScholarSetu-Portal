@@ -46,13 +46,13 @@ All nine core platform integrations have been subjected to live end-to-end conne
   - Test Suite Result: 18/18 adversarial zero-fabrication scenarios passed with strict citation locators and ground-truth abstentions.
 
 ### Component 5: Google OAuth 2.0 PKCE Flow
-- **Client ID:** ``
+- **Client ID:** Configured in `.env` (`GOOGLE_CLIENT_ID`)
 - **Redirect URI:** `http://localhost:5173/auth/callback`
 - **Flow:** RFC 7636 Proof Key for Code Exchange (PKCE) with code verifier and code challenge (S256).
 
 ### Component 6: Cloudflare Turnstile Anti-Bot Protection
-- **Site Key:** `0x4AAAAAA_DUMMY_SITE_KEY`
-- **Secret Key:** `0x4AAAAAA_DUMMY_SECRET_KEY`
+- **Site Key:** Configured in `.env` (`CLOUDFLARE_TURNSTILE_SITE_KEY`)
+- **Secret Key:** Configured in `.env` (`CLOUDFLARE_TURNSTILE_SECRET_KEY`)
 - **Server Verification Route:** `POST https://challenges.cloudflare.com/turnstile/v0/siteverify`
 
 ### Component 7: Document Vault Cryptography (AES-256-GCM)
