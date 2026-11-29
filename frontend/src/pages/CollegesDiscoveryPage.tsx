@@ -302,7 +302,11 @@ export const CollegesDiscoveryPage: React.FC = () => {
                     </a>
 
                     <a
-                      href={`/scholarships?q=${encodeURIComponent(college.name)}`}
+                      href={
+                        college.country === 'India'
+                          ? `/scholarships?state=${encodeURIComponent(college.state)}`
+                          : '/study-abroad'
+                      }
                       className="px-3 py-1.5 rounded-xl bg-[#263B73] hover:bg-[#172746] text-white text-xs font-bold transition shadow-xs"
                     >
                       Find Schemes
