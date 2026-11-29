@@ -274,6 +274,7 @@ class SaarthiConversation(Base):
     session_id = Column(String(100), unique=True, index=True, nullable=False)
     title = Column(String(255), default="Scholarship Consultation", nullable=False)
     created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow, nullable=False)
 
     user = relationship("User", back_populates="saarthi_conversations")
     messages = relationship("SaarthiChatMessage", back_populates="conversation", cascade="all, delete-orphan")
