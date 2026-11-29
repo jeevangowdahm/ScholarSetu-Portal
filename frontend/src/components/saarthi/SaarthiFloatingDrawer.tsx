@@ -243,6 +243,24 @@ export const SaarthiFloatingDrawer: React.FC = () => {
     }
   };
 
+  const sendMessageRef = useRef(handleSendMessage);
+  sendMessageRef.current = handleSendMessage;
+
+  useEffect(() => {
+    const handleOpenWithQuery = (e: Event) => {
+      const customEvent = e as CustomEvent<{ query?: string }>;
+      setIsOpen(true);
+      setShowHistory(false);
+      const query = customEvent.detail?.query?.trim();
+      if (query) {
+        sendMessageRef.current(query);
+      }
+    };
+
+    window.addEventListener('open-saarthi-with-query', handleOpenWithQuery);
+    return () => window.removeEventListener('open-saarthi-with-query', handleOpenWithQuery);
+  }, []);
+
   const samplePrompts = [
     'What is the income ceiling for PM-USP?',
     'Show scholarships for girl students in engineering',
